@@ -269,7 +269,30 @@ function App() {
   const [settlementOpen, setSettlementOpen] = useState(false)
   const [warrantyClaimMessage, setWarrantyClaimMessage] = useState('')
   const productsMenuRef = useRef<HTMLDetailsElement>(null)
-  const closeMenu = () => setMenuOpen(false)
+  const exploreMenuRef = useRef<HTMLDetailsElement>(null)
+  const navigationRef = useRef<HTMLElement>(null)
+  const menuToggleRef = useRef<HTMLButtonElement>(null)
+  const closeMenu = () => {
+    setMenuOpen(false)
+    if (window.matchMedia('(max-width: 800px)').matches) exploreMenuRef.current?.removeAttribute('open')
+  }
+  useEffect(() => {
+    const closeMobileMenuOnOutsideTap = (event: PointerEvent) => {
+      if (!window.matchMedia('(max-width: 800px)').matches || !(event.target instanceof Node)) return
+
+      const target = event.target
+      const tappedNavigation = navigationRef.current?.contains(target) || menuToggleRef.current?.contains(target)
+      if (tappedNavigation) {
+        if (!exploreMenuRef.current?.contains(target)) exploreMenuRef.current?.removeAttribute('open')
+        return
+      }
+
+      closeMenu()
+    }
+
+    document.addEventListener('pointerdown', closeMobileMenuOnOutsideTap)
+    return () => document.removeEventListener('pointerdown', closeMobileMenuOnOutsideTap)
+  }, [])
   const startConversation = () => {
     closeMenu()
     window.requestAnimationFrame(() => {
@@ -481,7 +504,7 @@ function App() {
   return <div id="top">
     <header className="site-header"><div className="container header-inner">
       <div className="header-actions"><a className="header-cta" href="#contact" onClick={startConversation}>Start a conversation <Icon name="arrow" size={16} /></a><div className="header-contact-actions"><a className="header-cta header-contact" href="#contact" onClick={closeMenu}>Contact Us <Icon name="arrow" size={16} /></a>{whatsappNumber && <a className="header-whatsapp" href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp"><Icon name="whatsapp" size={14} /><span>Chat on WhatsApp</span></a>}</div></div>
-      <nav className={menuOpen ? 'main-nav is-open' : 'main-nav'} aria-label="Main navigation">
+      <nav ref={navigationRef} className={menuOpen ? 'main-nav is-open' : 'main-nav'} aria-label="Main navigation">
         <a href="#top" onClick={closeMenu}>Home</a>
         <a href="#about" onClick={closeMenu}>Intro</a>
         <a href="#services" onClick={closeMenu}>Our Services</a>
@@ -501,7 +524,7 @@ function App() {
             </div>
           </div>
         </details>
-        <details className="explore-menu">
+        <details className="explore-menu" ref={exploreMenuRef}>
           <summary>Explore More <Icon name="arrow" size={14} /></summary>
           <div className="explore-dropdown">
             <a href="#terms" onClick={(event) => { event.preventDefault(); setTermsOpen(true); closeMenu() }}>Terms &amp; Conditions</a>
@@ -511,7 +534,7 @@ function App() {
           </div>
         </details>
       </nav>
-      <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}><Icon name={menuOpen ? 'close' : 'menu'} /></button>
+      <button ref={menuToggleRef} className="menu-toggle" onClick={() => { if (menuOpen) closeMenu(); else setMenuOpen(true) }} aria-label={menuOpen ? 'Close menu' : 'Open menu'}><Icon name={menuOpen ? 'close' : 'menu'} /></button>
     </div></header>
 
     <main>    <section className="products section" id="products"><div className="container"><div className="section-heading products-heading"><div><p className="eyebrow"><span /> {websiteContent['products-label'].heading}</p><h2>{renderHeading('products-overview')}</h2></div><p>{websiteContent['products-overview'].body}</p></div><div className="product-category" id="products-sports"><div className="product-category-heading"><span>01</span><h3>Sports Turf <em>&amp; Infrastructure</em></h3></div><div className="product-grid">{sportsProducts.map((product) => <ProductCard product={product} key={product.slug} onEnquire={enquireAbout} whatsappNumber={whatsappNumber} />)}</div></div><div className="product-category" id="products-kids"><div className="product-category-heading"><span>02</span><h3>Kids Play <em>&amp; Playground Equipment</em></h3></div><div className="product-grid">{kidsProducts.map((product) => <ProductCard product={product} key={product.slug} onEnquire={enquireAbout} whatsappNumber={whatsappNumber} />)}</div></div></div></section>
