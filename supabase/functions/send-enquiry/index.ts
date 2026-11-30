@@ -22,6 +22,39 @@ function clean(value: unknown) {
   return String(value ?? '').trim()
 }
 
+function redactDiagnosticText(value: string) {
+  return value
+    .replace(/((?:"?(?:api[_ -]?key|access[_ -]?token|refresh[_ -]?token|password|secret|authorization)"?)\s*[:=]\s*"?)[^"'&\s,}]+/gi, '$1[REDACTED]')
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[REDACTED_EMAIL]')
+    .replace(/\bBearer\s+\S+/gi, 'Bearer [REDACTED]')
+    .replace(/\b(?:sb_secret_|sb_publishable_|eyJ)[A-Za-z0-9._-]+/g, '[REDACTED_TOKEN]')
+    .replace(/\b(?:\+?\d[\d().\s-]{6,}\d)\b/g, '[REDACTED_PHONE]')
+}
+
+function redactDiagnosticValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(redactDiagnosticValue)
+  if (typeof value === 'object' && value !== null) {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [
+      key,
+      /api.?key|token|password|secret|authorization|email|phone|mobile|customer|recipient|name/i.test(key)
+        ? '[REDACTED]'
+        : redactDiagnosticValue(item),
+    ]))
+  }
+  if (typeof value === 'string') return redactDiagnosticText(value)
+  return value
+}
+
+function safeDiagnosticBody(body: string, secretKey: string) {
+  let safeBody: string
+  try {
+    safeBody = JSON.stringify(redactDiagnosticValue(JSON.parse(body)))
+  } catch {
+    safeBody = redactDiagnosticText(body)
+  }
+  return safeBody.split(secretKey).join('[REDACTED_SECRET]').slice(0, 2000)
+}
+
 const rateWindow = new Map<string, { count: number; expires: number }>()
 
 Deno.serve(async (request) => {
@@ -85,16 +118,69 @@ Deno.serve(async (request) => {
     : { count: 1, expires: now + 10 * 60 * 1000 })
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  const secretKeys = Deno.env.get('SUPABASE_SECRET_KEYS')
   const resendApiKey = Deno.env.get('RESEND_API_KEY')
-  const fromEmail = Deno.env.get('CONTACT_FROM_EMAIL')
-  if (!supabaseUrl || !serviceRoleKey) return json(request, { success: false, error: 'Email delivery is not configured securely on the server.' }, 500)
-  if (!resendApiKey || !fromEmail) return json(request, { success: false, error: 'Email provider credentials are not configured on the server.' }, 500)
+  const fromEmail = Deno.env.get('CONTACT_FROM_EMAIL')?.trim()
+  let supabaseSecretKey: string | undefined
+  if (secretKeys) {
+    try {
+      supabaseSecretKey = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')!)['default']
+    } catch (error) {
+      console.error('Supabase secret key configuration is invalid', {
+        errorName: error instanceof Error ? error.name : 'UnknownError',
+      })
+    }
+  }
+  if (typeof supabaseSecretKey !== 'string' || !supabaseSecretKey) {
+    console.error('Supabase secret key configuration is missing or invalid', {
+      secretKeysConfigured: Boolean(secretKeys),
+    })
+  }
+  const missingConfiguration = {
+    supabaseUrl: !supabaseUrl,
+    supabaseSecretKeys: !secretKeys,
+    supabaseSecretKey: typeof supabaseSecretKey !== 'string' || !supabaseSecretKey,
+    resendApiKey: !resendApiKey,
+    contactFromEmail: !fromEmail,
+  }
+  if (Object.values(missingConfiguration).some(Boolean)) {
+    console.warn('Enquiry environment configuration is incomplete', missingConfiguration)
+  }
+  if (!fromEmail) {
+    console.error('CONTACT_FROM_EMAIL configuration is missing')
+    return json(request, { success: false, error: 'CONTACT_FROM_EMAIL must be configured on the server.' }, 500)
+  }
+  if (!supabaseUrl || typeof supabaseSecretKey !== 'string' || !supabaseSecretKey) {
+    return json(request, { success: false, error: 'Email delivery is not configured securely on the server.' }, 500)
+  }
+  if (!resendApiKey) {
+    console.error('Resend configuration is incomplete', { apiKeyConfigured: false })
+    return json(request, { success: false, error: 'Email provider credentials are not configured on the server.' }, 500)
+  }
 
-  const settingsResponse = await fetch(`${supabaseUrl}/rest/v1/site_settings?setting_key=eq.email&select=setting_value`, {
-    headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` },
-  })
-  if (!settingsResponse.ok) return json(request, { success: false, error: 'Unable to read the company email setting.' }, 500)
+  let settingsResponse: Response
+  try {
+    settingsResponse = await fetch(`${supabaseUrl}/rest/v1/site_settings?setting_key=eq.email&select=setting_value`, {
+      headers: { apikey: supabaseSecretKey },
+    })
+  } catch (error) {
+    console.error('Unable to request the company email setting', {
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+      supabaseUrlConfigured: Boolean(supabaseUrl),
+      secretKeyConfigured: Boolean(supabaseSecretKey),
+    })
+    return json(request, { success: false, error: 'Unable to read the company email setting.' }, 500)
+  }
+  if (!settingsResponse.ok) {
+    const responseBody = await settingsResponse.text()
+    console.error('Unable to read the company email setting', {
+      status: settingsResponse.status,
+      responseBody: safeDiagnosticBody(responseBody, supabaseSecretKey),
+      supabaseUrlConfigured: Boolean(supabaseUrl),
+      secretKeyConfigured: Boolean(supabaseSecretKey),
+    })
+    return json(request, { success: false, error: 'Unable to read the company email setting.' }, 500)
+  }
   const settings = await settingsResponse.json()
   const rawRecipient = settings?.[0]?.setting_value
   const recipient = typeof rawRecipient === 'string'
@@ -116,26 +202,33 @@ Deno.serve(async (request) => {
     'Submission Date and Time', submittedAt,
   ].join('\n')
 
-  const resendResponse = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${resendApiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from: fromEmail,
-      to: [recipient],
-      subject: 'New Website Enquiry – EdenPlay',
-      reply_to: email,
-      text,
-    }),
-  })
+  let resendResponse: Response
+  try {
+    resendResponse = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${resendApiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [recipient],
+        subject: 'New Website Enquiry – EdenPlay',
+        reply_to: email,
+        text,
+      }),
+    })
+  } catch (error) {
+    console.error('Resend enquiry request failed', {
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+    })
+    return json(request, {
+      success: false,
+      error: 'The enquiry could not be delivered by the email provider. Please try again shortly.',
+    }, 502)
+  }
   const providerRaw = await resendResponse.text()
-  let providerData: { id?: unknown; message?: unknown; name?: unknown } | null = null
+  let providerData: { id?: unknown } | null = null
   try { providerData = providerRaw ? JSON.parse(providerRaw) : null } catch { providerData = null }
   if (!resendResponse.ok) {
-    console.error('Resend enquiry rejected', JSON.stringify({
-      status: resendResponse.status,
-      name: providerData?.name,
-      message: providerData?.message,
-    }))
+    console.error('Resend enquiry rejected', { status: resendResponse.status })
     return json(request, {
       success: false,
       error: resendResponse.status === 422

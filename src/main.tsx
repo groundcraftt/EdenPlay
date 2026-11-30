@@ -5,6 +5,7 @@ import App from './App.tsx'
 import AdminApp from './AdminApp.tsx'
 
 const RootApp = window.location.pathname.startsWith('/admin') ? AdminApp : App
+if (RootApp === App) window.history.scrollRestoration = 'manual'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -272,6 +272,8 @@ function App() {
   const exploreMenuRef = useRef<HTMLDetailsElement>(null)
   const navigationRef = useRef<HTMLElement>(null)
   const menuToggleRef = useRef<HTMLButtonElement>(null)
+  const siteSettingsEmail = siteSettings.email.trim()
+  const hasConfiguredEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(siteSettingsEmail)
   const closeMenu = () => {
     setMenuOpen(false)
     if (window.matchMedia('(max-width: 800px)').matches) exploreMenuRef.current?.removeAttribute('open')
@@ -293,8 +295,26 @@ function App() {
     document.addEventListener('pointerdown', closeMobileMenuOnOutsideTap)
     return () => document.removeEventListener('pointerdown', closeMobileMenuOnOutsideTap)
   }, [])
+  useEffect(() => {
+    const scrollToCurrentHash = (behavior: ScrollBehavior) => {
+      const target = window.location.hash
+        ? document.getElementById(window.location.hash.slice(1))
+        : null
+      if (target) target.scrollIntoView({ behavior, block: 'start' })
+      else window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+    }
+    const initialScroll = window.requestAnimationFrame(() => scrollToCurrentHash('auto'))
+    const handleHashChange = () => scrollToCurrentHash('smooth')
+    window.addEventListener('hashchange', handleHashChange)
+    return () => {
+      window.cancelAnimationFrame(initialScroll)
+      window.removeEventListener('hashchange', handleHashChange)
+    }
+  }, [])
   const startConversation = () => {
     closeMenu()
+    if (!hasConfiguredEmail) window.alert('EdenPlay’s contact email is not configured. Please use the contact form below.')
+    if (window.location.hash !== '#contact') window.history.pushState(null, '', '#contact')
     window.requestAnimationFrame(() => {
       document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       window.setTimeout(() => document.querySelector<HTMLInputElement>('.contact-form input[name="name"]')?.focus({ preventScroll: true }), 800)
@@ -503,7 +523,7 @@ function App() {
 
   return <div id="top">
     <header className="site-header"><div className="container header-inner">
-      <div className="header-actions"><a className="header-cta" href="#contact" onClick={startConversation}>Start a conversation <Icon name="arrow" size={16} /></a><div className="header-contact-actions"><a className="header-cta header-contact" href="#contact" onClick={closeMenu}>Contact Us <Icon name="arrow" size={16} /></a>{whatsappNumber && <a className="header-whatsapp" href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp"><Icon name="whatsapp" size={14} /><span>Chat on WhatsApp</span></a>}</div></div>
+      <div className="header-actions"><a className="header-cta" href={hasConfiguredEmail ? `mailto:${encodeURI(siteSettingsEmail)}` : '#contact'} onClick={startConversation}>Start a conversation <Icon name="arrow" size={16} /></a><div className="header-contact-actions"><a className="header-cta header-contact" href="#contact" onClick={closeMenu}>Contact Us <Icon name="arrow" size={16} /></a>{whatsappNumber && <a className="header-whatsapp" href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp"><Icon name="whatsapp" size={14} /><span>Chat on WhatsApp</span></a>}</div></div>
       <nav ref={navigationRef} className={menuOpen ? 'main-nav is-open' : 'main-nav'} aria-label="Main navigation">
         <a href="#top" onClick={closeMenu}>Home</a>
         <a href="#about" onClick={closeMenu}>Intro</a>
@@ -611,7 +631,7 @@ function App() {
         </div>
       </section>
 
-            <section className="contact section" id="contact"><div className="container contact-grid"><div className="contact-intro"><p className="eyebrow"><span /> {websiteContent['contact-label'].heading}</p><h2>{renderHeading('contact-overview')}</h2><p>{websiteContent['contact-overview'].body}</p><div className="contact-facts"><div><strong>Company</strong><span>{setting('company_name')}</span><small>{setting('company_description')}</small></div><div><strong>Coverage</strong><span>{setting('coverage')}</span></div><div><strong>Address</strong><span>{setting('address')}</span></div><div><strong>Phone &amp; WhatsApp</strong><span>{phoneAndWhatsapp}</span></div><div><strong>Email</strong><span>{setting('email')}</span></div></div><div className="social-links"><strong>{setting('social_follow_label')}</strong><div><SocialLink href={setting('instagram_url')} label="Instagram" icon="instagram" /><SocialLink href={setting('linkedin_url')} label="LinkedIn" icon="linkedin" /><SocialLink href={setting('facebook_url')} label="Facebook" icon="facebook" /><SocialLink href={setting('youtube_url')} label="YouTube" icon="youtube" /></div><small>{setting('social_links_note')}</small></div></div><form className="contact-form" onSubmit={submitEnquiry}><input type="hidden" name="product" value={productEnquiry} /><input type="hidden" name="startedAt" value={enquiryStartedAt} /><div className="website-honeypot" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div><div className="form-row"><label>Your name<input required name="name" placeholder="Name" onInput={(event) => event.currentTarget.setCustomValidity('')} /></label><label>Phone number<input required name="phone" type="tel" placeholder="Phone number" onInput={(event) => event.currentTarget.setCustomValidity('')} /></label></div><div className="form-row"><label>Email address<input required name="email" type="email" placeholder="you@example.com" /></label><label>Interested in<select required name="interest" defaultValue=""><option value="" disabled>Select an option</option><option>Services</option><option>Products</option><option>Projects</option></select></label></div><label>Message<textarea required name="message" placeholder="Tell us about your requirement..." rows={5} /></label><button className="button button-green" type="submit" disabled={enquirySending}>{enquirySending ? 'Sending enquiry…' : submitted ? 'Enquiry sent successfully' : 'Submit enquiry'} <Icon name={submitted ? 'check' : 'arrow'} size={17} /></button>{enquiryError && <small role="alert" style={{ color: '#a44840' }}>{enquiryError}</small>}{submitted && <small role="status">Your enquiry was sent successfully. EdenPlay will contact you soon.</small>}</form></div></section>
+            <section className="contact section" id="contact"><div className="container contact-grid"><div className="contact-intro"><p className="eyebrow"><span /> {websiteContent['contact-label'].heading}</p><h2>{renderHeading('contact-overview')}</h2><p>{websiteContent['contact-overview'].body}</p><div className="contact-facts"><div><strong>Company</strong><span>{setting('company_name')}</span><small>{setting('company_description')}</small></div><div><strong>Coverage</strong><span>{setting('coverage')}</span></div><div><strong>Address</strong><span>{setting('address')}</span></div><div><strong>Phone &amp; WhatsApp</strong><span>{phoneAndWhatsapp}</span></div><div><strong>Email</strong><span>{hasConfiguredEmail ? <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(siteSettingsEmail)}`} target="_blank" rel="noopener noreferrer">{siteSettingsEmail}</a> : setting('email')}</span></div></div><div className="social-links"><strong>{setting('social_follow_label')}</strong><div><SocialLink href={setting('instagram_url')} label="Instagram" icon="instagram" /><SocialLink href={setting('linkedin_url')} label="LinkedIn" icon="linkedin" /><SocialLink href={setting('facebook_url')} label="Facebook" icon="facebook" /><SocialLink href={setting('youtube_url')} label="YouTube" icon="youtube" /></div><small>{setting('social_links_note')}</small></div></div><form className="contact-form" onSubmit={submitEnquiry}><input type="hidden" name="product" value={productEnquiry} /><input type="hidden" name="startedAt" value={enquiryStartedAt} /><div className="website-honeypot" aria-hidden="true" hidden><label>Website<input name="website" tabIndex={-1} autoComplete="new-password" readOnly defaultValue="" /></label></div><div className="form-row"><label>Your name<input required name="name" placeholder="Name" onInput={(event) => event.currentTarget.setCustomValidity('')} /></label><label>Phone number<input required name="phone" type="tel" placeholder="Phone number" onInput={(event) => event.currentTarget.setCustomValidity('')} /></label></div><div className="form-row"><label>Email address<input required name="email" type="email" placeholder="you@example.com" /></label><label>Interested in<select required name="interest" defaultValue=""><option value="" disabled>Select an option</option><option>Services</option><option>Products</option><option>Projects</option></select></label></div><label>Message<textarea required name="message" placeholder="Tell us about your requirement..." rows={5} /></label><button className="button button-green" type="submit" disabled={enquirySending}>{enquirySending ? 'Sending enquiry…' : submitted ? 'Enquiry sent successfully' : 'Submit enquiry'} <Icon name={submitted ? 'check' : 'arrow'} size={17} /></button>{enquiryError && <small role="alert" style={{ color: '#a44840' }}>{enquiryError}</small>}{submitted && <small role="status">Your enquiry was sent successfully. EdenPlay will contact you soon.</small>}</form></div></section>
     </main>
     {termsOpen && <div className="terms-modal" role="dialog" aria-modal="true" aria-label="Terms and Conditions" onClick={() => setTermsOpen(false)}>
       <article className="terms-document" onClick={(event) => event.stopPropagation()}>
