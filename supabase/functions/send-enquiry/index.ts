@@ -55,6 +55,123 @@ function safeDiagnosticBody(body: string, secretKey: string) {
   return safeBody.split(secretKey).join('[REDACTED_SECRET]').slice(0, 2000)
 }
 
+const attachmentBucket = 'enquiry-attachments'
+const maxAttachmentCount = 5
+const maxAttachmentSize = 10 * 1024 * 1024
+const maxAttachmentTotalSize = 25 * 1024 * 1024
+const attachmentMimeTypes: Record<string, string> = {
+  pdf: 'application/pdf',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+}
+
+function attachmentExtension(file: File) {
+  return file.name.split('.').pop()?.toLowerCase() || ''
+}
+
+function safeAttachmentName(fileName: string) {
+  const safeName = Array.from(fileName, (character) => {
+    const code = character.charCodeAt(0)
+    return character === '/' || character === '\\' || code < 32 || code === 127 ? '_' : character
+  }).join('')
+  return safeName.slice(0, 160) || 'attachment'
+}
+
+async function attachmentSignatureIsValid(file: File, extension: string) {
+  const bytes = new Uint8Array(await file.slice(0, 8).arrayBuffer())
+  if (extension === 'pdf') return String.fromCharCode(...bytes.slice(0, 5)) === '%PDF-'
+  if (extension === 'jpg' || extension === 'jpeg') return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+  if (extension === 'png') return bytes[0] === 0x89 && String.fromCharCode(...bytes.slice(1, 4)) === 'PNG'
+  if (extension === 'doc') return [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1].every((byte, index) => bytes[index] === byte)
+  if (extension === 'docx') return bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04
+  return false
+}
+
+async function removeStoredAttachments(supabaseUrl: string, secretKey: string, paths: string[]) {
+  if (!paths.length) return
+  try {
+    const response = await fetch(`${supabaseUrl}/storage/v1/object/${attachmentBucket}`, {
+      method: 'DELETE',
+      headers: { apikey: secretKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prefixes: paths }),
+    })
+    if (!response.ok) console.error('Unable to clean up enquiry attachments', { status: response.status })
+  } catch (error) {
+    console.error('Unable to clean up enquiry attachments', {
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+    })
+  }
+}
+
+async function uploadPrivateAttachment(supabaseUrl: string, secretKey: string, file: File, uploadedPaths: string[]) {
+  const extension = attachmentExtension(file)
+  const contentType = attachmentMimeTypes[extension]
+  if (!contentType) throw new Error('Unsupported enquiry attachment type.')
+  const path = `enquiries/${crypto.randomUUID()}/${crypto.randomUUID()}.${extension}`
+  uploadedPaths.push(path)
+  let uploadResponse: Response
+  try {
+    uploadResponse = await fetch(`${supabaseUrl}/storage/v1/object/${attachmentBucket}/${path}`, {
+      method: 'POST',
+      headers: { apikey: secretKey, 'Content-Type': contentType, 'x-upsert': 'false' },
+      body: file,
+    })
+  } catch (error) {
+    console.error('Supabase enquiry attachment upload failed', {
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+    })
+    throw new Error('Unable to upload the selected attachments.')
+  }
+  if (!uploadResponse.ok) {
+    console.error('Supabase enquiry attachment upload failed', { status: uploadResponse.status })
+    throw new Error('Unable to upload the selected attachments.')
+  }
+
+  let signedResponse: Response
+  try {
+    signedResponse = await fetch(`${supabaseUrl}/storage/v1/object/sign/${attachmentBucket}/${path}`, {
+      method: 'POST',
+      headers: { apikey: secretKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expiresIn: 7 * 24 * 60 * 60 }),
+    })
+  } catch (error) {
+    console.error('Unable to create an enquiry attachment link', {
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+    })
+    throw new Error('Unable to prepare the selected attachments.')
+  }
+  if (!signedResponse.ok) {
+    console.error('Unable to create an enquiry attachment link', { status: signedResponse.status })
+    throw new Error('Unable to prepare the selected attachments.')
+  }
+
+  let signedData: unknown
+  try {
+    signedData = await signedResponse.json()
+  } catch (error) {
+    console.error('Supabase returned an invalid enquiry attachment link', {
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+    })
+    throw new Error('Unable to prepare the selected attachments.')
+  }
+  const signedValue = typeof signedData === 'object' && signedData !== null
+    ? (signedData as Record<string, unknown>).signedURL ?? (signedData as Record<string, unknown>).signedUrl
+    : null
+  if (typeof signedValue !== 'string' || !signedValue) {
+    console.error('Supabase returned an invalid enquiry attachment link')
+    throw new Error('Unable to prepare the selected attachments.')
+  }
+  const signedUrl = signedValue.startsWith('http')
+    ? signedValue
+    : signedValue.startsWith('/storage/v1/')
+      ? `${supabaseUrl}${signedValue}`
+      : `${supabaseUrl}/storage/v1/${signedValue.replace(/^\/+/, '')}`
+  return { name: safeAttachmentName(file.name), signedUrl }
+}
+
 const rateWindow = new Map<string, { count: number; expires: number }>()
 
 Deno.serve(async (request) => {
@@ -62,23 +179,52 @@ Deno.serve(async (request) => {
   if (request.method !== 'POST') return json(request, { success: false, error: 'Method not allowed.' }, 405)
 
   const contentType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase()
-  if (contentType !== 'application/json') {
-    return json(request, { success: false, error: 'Content-Type must be application/json.' }, 415)
+  if (contentType !== 'application/json' && contentType !== 'multipart/form-data') {
+    return json(request, { success: false, error: 'Content-Type must be application/json or multipart/form-data.' }, 415)
+  }
+  const contentLength = Number(request.headers.get('content-length'))
+  if (contentType === 'multipart/form-data' && Number.isFinite(contentLength) && contentLength > maxAttachmentTotalSize + 1024 * 1024) {
+    return json(request, { success: false, error: 'The enquiry upload is larger than the allowed limit.' }, 413)
   }
 
-  let payload: Record<string, unknown>
-  try {
-    const parsed: unknown = JSON.parse(await request.text())
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      return json(request, { success: false, error: 'Request body must be a JSON object.' }, 400)
+  let payload: Record<string, unknown> = {}
+  const attachmentFiles: File[] = []
+  if (contentType === 'application/json') {
+    try {
+      const parsed: unknown = JSON.parse(await request.text())
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        return json(request, { success: false, error: 'Request body must be a JSON object.' }, 400)
+      }
+      payload = parsed as Record<string, unknown>
+    } catch (error) {
+      console.warn('Invalid enquiry JSON body', JSON.stringify({
+        contentType,
+        errorName: error instanceof Error ? error.name : 'UnknownError',
+      }))
+      return json(request, { success: false, error: 'Invalid JSON request body.' }, 400)
     }
-    payload = parsed as Record<string, unknown>
-  } catch (error) {
-    console.warn('Invalid enquiry JSON body', JSON.stringify({
-      contentType,
-      errorName: error instanceof Error ? error.name : 'UnknownError',
-    }))
-    return json(request, { success: false, error: 'Invalid JSON request body.' }, 400)
+  } else {
+    try {
+      const formData = await request.formData()
+      for (const [key, value] of formData.entries()) {
+        if (key === 'attachments') {
+          if (!(value instanceof File)) {
+            return json(request, { success: false, error: 'Invalid attachment data.' }, 400)
+          }
+          if (value.name || value.size) attachmentFiles.push(value)
+        } else if (typeof value === 'string') {
+          payload[key] = value
+        } else {
+          return json(request, { success: false, error: 'Enquiry fields must be text values.' }, 400)
+        }
+      }
+    } catch (error) {
+      console.warn('Invalid enquiry multipart body', JSON.stringify({
+        contentType,
+        errorName: error instanceof Error ? error.name : 'UnknownError',
+      }))
+      return json(request, { success: false, error: 'Invalid multipart enquiry body.' }, 400)
+    }
   }
 
   const name = clean(payload.name)
@@ -105,6 +251,27 @@ Deno.serve(async (request) => {
   }
   if (name.length > 100 || phone.length > 30 || email.length > 160 || interest.length > 100 || message.length > 3000) {
     return json(request, { success: false, error: 'One or more fields are too long.' }, 400)
+  }
+  if (attachmentFiles.length > maxAttachmentCount) {
+    return json(request, { success: false, error: `You can attach up to ${maxAttachmentCount} files.` }, 400)
+  }
+  let totalAttachmentSize = 0
+  for (const file of attachmentFiles) {
+    const extension = attachmentExtension(file)
+    const expectedMimeType = attachmentMimeTypes[extension]
+    if (!expectedMimeType || (file.type && file.type !== expectedMimeType && file.type !== 'application/octet-stream')) {
+      return json(request, { success: false, error: 'Attachments must be PDF, JPG, JPEG, PNG, DOC, or DOCX files.' }, 400)
+    }
+    if (!file.size || file.size > maxAttachmentSize) {
+      return json(request, { success: false, error: 'Each attachment must be 10 MB or less.' }, 400)
+    }
+    totalAttachmentSize += file.size
+    if (totalAttachmentSize > maxAttachmentTotalSize) {
+      return json(request, { success: false, error: 'Attachments must be 25 MB or less in total.' }, 400)
+    }
+    if (!await attachmentSignatureIsValid(file, extension)) {
+      return json(request, { success: false, error: 'An attachment does not match its file type.' }, 400)
+    }
   }
 
   const ip = (request.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim()
@@ -192,6 +359,20 @@ Deno.serve(async (request) => {
     return json(request, { success: false, error: 'The company email setting is missing or invalid.' }, 500)
   }
 
+  const uploadedAttachmentPaths: string[] = []
+  const uploadedAttachments: Array<{ name: string; signedUrl: string }> = []
+  try {
+    for (const file of attachmentFiles) {
+      uploadedAttachments.push(await uploadPrivateAttachment(supabaseUrl, supabaseSecretKey, file, uploadedAttachmentPaths))
+    }
+  } catch (error) {
+    console.error('Unable to prepare enquiry attachments', {
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+    })
+    await removeStoredAttachments(supabaseUrl, supabaseSecretKey, uploadedAttachmentPaths)
+    return json(request, { success: false, error: 'Unable to upload attachments. Please check the files and try again.' }, 502)
+  }
+
   const submittedAt = new Date().toISOString()
   const text = [
     'Customer Name', name, '',
@@ -200,6 +381,9 @@ Deno.serve(async (request) => {
     'Interested In', interest, '',
     'Message', message, '',
     'Submission Date and Time', submittedAt,
+    ...(uploadedAttachments.length
+      ? ['', 'Attachments', ...uploadedAttachments.map((attachment) => `${attachment.name}: ${attachment.signedUrl}`)]
+      : []),
   ].join('\n')
 
   let resendResponse: Response
@@ -229,6 +413,7 @@ Deno.serve(async (request) => {
   try { providerData = providerRaw ? JSON.parse(providerRaw) : null } catch { providerData = null }
   if (!resendResponse.ok) {
     console.error('Resend enquiry rejected', { status: resendResponse.status })
+    await removeStoredAttachments(supabaseUrl, supabaseSecretKey, uploadedAttachmentPaths)
     return json(request, {
       success: false,
       error: resendResponse.status === 422

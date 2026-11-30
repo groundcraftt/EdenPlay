@@ -35,29 +35,41 @@ const imageUrl = (bucket: string, path: string) => {
 }
 
 export const publicRepository = {
-  async sendEnquiry(input: { name: string; phone: string; email: string; interest: string; message: string; website?: string; startedAt: number }) {
+  async sendEnquiry(input: { name: string; phone: string; email: string; interest: string; message: string; website?: string; startedAt: number; attachments?: File[] }) {
     const projectUrl = supabaseUrl
     const publishableKey = supabasePublishableKey
     if (!projectUrl || !publishableKey) throw new Error('Supabase configuration is unavailable.')
+    const hasAttachments = Boolean(input.attachments?.length)
     const controller = new AbortController()
-    const timeout = window.setTimeout(() => controller.abort(), 20000)
+    const timeout = window.setTimeout(() => controller.abort(), hasAttachments ? 120000 : 20000)
     try {
+      const formPayload = {
+        name: input.name,
+        phone: input.phone,
+        email: input.email,
+        interested_in: input.interest,
+        message: input.message,
+        website: input.website,
+        startedAt: input.startedAt,
+      }
+      const headers: Record<string, string> = {
+        apikey: publishableKey,
+        Authorization: `Bearer ${publishableKey}`,
+      }
+      let body: BodyInit
+      if (hasAttachments) {
+        const formData = new FormData()
+        Object.entries(formPayload).forEach(([key, value]) => formData.append(key, String(value ?? '')))
+        input.attachments?.forEach((file) => formData.append('attachments', file, file.name))
+        body = formData
+      } else {
+        headers['Content-Type'] = 'application/json'
+        body = JSON.stringify(formPayload)
+      }
       const response = await fetch(`${projectUrl}/functions/v1/Send-enquiry`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: publishableKey,
-          Authorization: `Bearer ${publishableKey}`,
-        },
-        body: JSON.stringify({
-          name: input.name,
-          phone: input.phone,
-          email: input.email,
-          interested_in: input.interest,
-          message: input.message,
-          website: input.website,
-          startedAt: input.startedAt,
-        }),
+        headers,
+        body,
         signal: controller.signal,
       })
       const raw = await response.text()

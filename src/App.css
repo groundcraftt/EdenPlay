@@ -233,6 +233,7 @@ main>.hero { order:1; } main>.intro { order:2; } main>.services { order:3; } mai
 .agreement-part-divider { display:flex; align-items:center; justify-content:center; gap:12px; margin:20px 52px 0; padding:18px 12px; border-top:2px solid var(--gold); border-bottom:1px solid #dce4dc; color:var(--green); text-transform:uppercase; }
 .agreement-part-divider strong { font:800 11px 'Manrope',sans-serif; letter-spacing:1.2px; }
 .agreement-part-divider span { font:700 12px 'Manrope',sans-serif; }
+.contact-grid-details { grid-template-columns:minmax(0,760px); justify-content:center; }
 .agreement-policies { padding-top:24px; }
 @media(max-width:800px){
   .agreement-main{padding:22px 24px 8px}.agreement-meta{grid-template-columns:1fr}.agreement-meta>div,.agreement-fields>div,.agreement-cost>div{flex-direction:column;align-items:flex-start}.agreement-meta span,.agreement-fields span,.agreement-cost span{text-align:left}.agreement-table{font-size:11px}.agreement-signature-grid{grid-template-columns:1fr}.agreement-part-divider{margin-left:24px;margin-right:24px}

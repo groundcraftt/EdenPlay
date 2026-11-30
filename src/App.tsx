@@ -1,5 +1,4 @@
 ﻿import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
 import type { Product, Project, Service } from './data/catalog'
 import { products as localProducts, services as catalogServices } from './data/catalog'
 import { projectRepository } from './services/projectRepository'
@@ -33,6 +32,7 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
 }
 
 const currentYear = new Date().getFullYear()
+const enquiryReturnScrollKey = 'edenplay.enquiry.returnScrollY'
 type PublicContentRow = { section_key: string; heading: string; body: string; image_path: string | null; image_url: string }
 const defaultWebsiteContent = Object.fromEntries(websiteContentDefaults.map(({ section_key, heading, body }) => [
   section_key,
@@ -246,10 +246,6 @@ function ProductCard({ product, onEnquire, whatsappNumber }: { product: Product;
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
-  const [enquirySending, setEnquirySending] = useState(false)
-  const [enquiryError, setEnquiryError] = useState('')
-  const [enquiryStartedAt] = useState(() => Date.now())
   const [projects, setProjects] = useState<Project[]>([])
   const [serviceItems, setServiceItems] = useState<Service[]>(catalogServices)
   const [websiteContent, setWebsiteContent] = useState(defaultWebsiteContent)
@@ -260,7 +256,6 @@ function App() {
   const [selectedService, setSelectedService] = useState('all')
   const [activeProject, setActiveProject] = useState<Project | null>(null)
   const [activeImageIndex, setActiveImageIndex] = useState(0)
-  const [productEnquiry, setProductEnquiry] = useState('')
   const [sportsMenuOpen, setSportsMenuOpen] = useState(false)
   const [kidsMenuOpen, setKidsMenuOpen] = useState(false)
   const [termsOpen, setTermsOpen] = useState(false)
@@ -277,6 +272,10 @@ function App() {
   const closeMenu = () => {
     setMenuOpen(false)
     if (window.matchMedia('(max-width: 800px)').matches) exploreMenuRef.current?.removeAttribute('open')
+  }
+  const prepareEnquiryNavigation = () => {
+    closeMenu()
+    window.sessionStorage.setItem(enquiryReturnScrollKey, String(window.scrollY))
   }
   useEffect(() => {
     const closeMobileMenuOnOutsideTap = (event: PointerEvent) => {
@@ -303,23 +302,41 @@ function App() {
       if (target) target.scrollIntoView({ behavior, block: 'start' })
       else window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
     }
-    const initialScroll = window.requestAnimationFrame(() => scrollToCurrentHash('auto'))
+    let restorationFrame = 0
+    const restoreEnquiryScroll = () => {
+      const savedScrollPosition = window.sessionStorage.getItem(enquiryReturnScrollKey)
+      if (savedScrollPosition === null) return false
+      window.sessionStorage.removeItem(enquiryReturnScrollKey)
+      const parsedTop = Number(savedScrollPosition)
+      const top = Number.isFinite(parsedTop) ? parsedTop : 0
+      const deadline = performance.now() + 2000
+      const restoreWhenReady = () => {
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+        if (maxScroll >= top || performance.now() >= deadline) {
+          window.scrollTo({ top, left: 0, behavior: 'auto' })
+        } else {
+          restorationFrame = window.requestAnimationFrame(restoreWhenReady)
+        }
+      }
+      restorationFrame = window.requestAnimationFrame(restoreWhenReady)
+      return true
+    }
+    const initialScroll = window.requestAnimationFrame(() => {
+      if (!restoreEnquiryScroll()) scrollToCurrentHash('auto')
+    })
     const handleHashChange = () => scrollToCurrentHash('smooth')
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) restoreEnquiryScroll()
+    }
     window.addEventListener('hashchange', handleHashChange)
+    window.addEventListener('pageshow', handlePageShow)
     return () => {
       window.cancelAnimationFrame(initialScroll)
+      window.cancelAnimationFrame(restorationFrame)
       window.removeEventListener('hashchange', handleHashChange)
+      window.removeEventListener('pageshow', handlePageShow)
     }
   }, [])
-  const startConversation = () => {
-    closeMenu()
-    if (!hasConfiguredEmail) window.alert('EdenPlay’s contact email is not configured. Please use the contact form below.')
-    if (window.location.hash !== '#contact') window.history.pushState(null, '', '#contact')
-    window.requestAnimationFrame(() => {
-      document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      window.setTimeout(() => document.querySelector<HTMLInputElement>('.contact-form input[name="name"]')?.focus({ preventScroll: true }), 800)
-    })
-  }
   useEffect(() => {
     if (!termsOpen) return
     const previousOverflow = document.body.style.overflow
@@ -453,37 +470,9 @@ function App() {
   }
   const sportsProducts = products.filter((product) => product.category === 'sports')
   const kidsProducts = products.filter((product) => product.category === 'kids')
-  const enquireAbout = (product: Product) => { setProductEnquiry(product.title); window.requestAnimationFrame(() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
-  const submitEnquiry = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (enquirySending) return
-    const form = event.currentTarget
-    const data = new FormData(form)
-    const name = String(data.get('name') || '').trim()
-    const phone = String(data.get('phone') || '').trim()
-    const email = String(data.get('email') || '').trim()
-    const interest = String(data.get('interest') || '').trim()
-    const message = String(data.get('message') || '').trim()
-    const phoneDigits = phone.replace(/\D/g, '')
-    if (phoneDigits.length < 7 || phoneDigits.length > 15) {
-      const phoneInput = form.querySelector<HTMLInputElement>('input[name="phone"]')
-      phoneInput?.setCustomValidity('Enter a valid phone number with 7 to 15 digits.')
-      phoneInput?.reportValidity()
-      return
-    }
-    setEnquiryError('')
-    setSubmitted(false)
-    setEnquirySending(true)
-    try {
-      const website = String(data.get('website') || '')
-      await publicRepository.sendEnquiry({ name, phone, email, interest, message, website, startedAt: enquiryStartedAt })
-      setSubmitted(true)
-      form.reset()
-    } catch (error) {
-      setEnquiryError(error instanceof Error ? error.message : 'Unable to send enquiry. Please try again.')
-    } finally {
-      setEnquirySending(false)
-    }
+  const enquireAbout = (product: Product) => {
+    prepareEnquiryNavigation()
+    window.location.assign(`/enquiry?product=${encodeURIComponent(product.title)}`)
   }
   const scrollToProductTarget = (targetId: string) => {
     window.history.pushState(null, '', `#${targetId}`)
@@ -523,7 +512,7 @@ function App() {
 
   return <div id="top">
     <header className="site-header"><div className="container header-inner">
-      <div className="header-actions"><a className="header-cta" href={hasConfiguredEmail ? `mailto:${encodeURI(siteSettingsEmail)}` : '#contact'} onClick={startConversation}>Start a conversation <Icon name="arrow" size={16} /></a><div className="header-contact-actions"><a className="header-cta header-contact" href="#contact" onClick={closeMenu}>Contact Us <Icon name="arrow" size={16} /></a>{whatsappNumber && <a className="header-whatsapp" href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp"><Icon name="whatsapp" size={14} /><span>Chat on WhatsApp</span></a>}</div></div>
+      <div className="header-actions"><a className="header-cta" href="/enquiry" onClick={prepareEnquiryNavigation}>Start a conversation <Icon name="arrow" size={16} /></a><div className="header-contact-actions"><a className="header-cta header-contact" href="#contact" onClick={closeMenu}>Contact Us <Icon name="arrow" size={16} /></a>{whatsappNumber && <a className="header-whatsapp" href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp"><Icon name="whatsapp" size={14} /><span>Chat on WhatsApp</span></a>}</div></div>
       <nav ref={navigationRef} className={menuOpen ? 'main-nav is-open' : 'main-nav'} aria-label="Main navigation">
         <a href="#top" onClick={closeMenu}>Home</a>
         <a href="#about" onClick={closeMenu}>Intro</a>
@@ -631,7 +620,32 @@ function App() {
         </div>
       </section>
 
-            <section className="contact section" id="contact"><div className="container contact-grid"><div className="contact-intro"><p className="eyebrow"><span /> {websiteContent['contact-label'].heading}</p><h2>{renderHeading('contact-overview')}</h2><p>{websiteContent['contact-overview'].body}</p><div className="contact-facts"><div><strong>Company</strong><span>{setting('company_name')}</span><small>{setting('company_description')}</small></div><div><strong>Coverage</strong><span>{setting('coverage')}</span></div><div><strong>Address</strong><span>{setting('address')}</span></div><div><strong>Phone &amp; WhatsApp</strong><span>{phoneAndWhatsapp}</span></div><div><strong>Email</strong><span>{hasConfiguredEmail ? <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(siteSettingsEmail)}`} target="_blank" rel="noopener noreferrer">{siteSettingsEmail}</a> : setting('email')}</span></div></div><div className="social-links"><strong>{setting('social_follow_label')}</strong><div><SocialLink href={setting('instagram_url')} label="Instagram" icon="instagram" /><SocialLink href={setting('linkedin_url')} label="LinkedIn" icon="linkedin" /><SocialLink href={setting('facebook_url')} label="Facebook" icon="facebook" /><SocialLink href={setting('youtube_url')} label="YouTube" icon="youtube" /></div><small>{setting('social_links_note')}</small></div></div><form className="contact-form" onSubmit={submitEnquiry}><input type="hidden" name="product" value={productEnquiry} /><input type="hidden" name="startedAt" value={enquiryStartedAt} /><div className="website-honeypot" aria-hidden="true" hidden><label>Website<input name="website" tabIndex={-1} autoComplete="new-password" readOnly defaultValue="" /></label></div><div className="form-row"><label>Your name<input required name="name" placeholder="Name" onInput={(event) => event.currentTarget.setCustomValidity('')} /></label><label>Phone number<input required name="phone" type="tel" placeholder="Phone number" onInput={(event) => event.currentTarget.setCustomValidity('')} /></label></div><div className="form-row"><label>Email address<input required name="email" type="email" placeholder="you@example.com" /></label><label>Interested in<select required name="interest" defaultValue=""><option value="" disabled>Select an option</option><option>Services</option><option>Products</option><option>Projects</option></select></label></div><label>Message<textarea required name="message" placeholder="Tell us about your requirement..." rows={5} /></label><button className="button button-green" type="submit" disabled={enquirySending}>{enquirySending ? 'Sending enquiry…' : submitted ? 'Enquiry sent successfully' : 'Submit enquiry'} <Icon name={submitted ? 'check' : 'arrow'} size={17} /></button>{enquiryError && <small role="alert" style={{ color: '#a44840' }}>{enquiryError}</small>}{submitted && <small role="status">Your enquiry was sent successfully. EdenPlay will contact you soon.</small>}</form></div></section>
+      <section className="contact section" id="contact">
+        <div className="container contact-grid contact-grid-details">
+          <div className="contact-intro">
+            <p className="eyebrow"><span /> {websiteContent['contact-label'].heading}</p>
+            <h2>{renderHeading('contact-overview')}</h2>
+            <p>{websiteContent['contact-overview'].body}</p>
+            <div className="contact-facts">
+              <div><strong>Company</strong><span>{setting('company_name')}</span><small>{setting('company_description')}</small></div>
+              <div><strong>Coverage</strong><span>{setting('coverage')}</span></div>
+              <div><strong>Address</strong><span>{setting('address')}</span></div>
+              <div><strong>Phone &amp; WhatsApp</strong><span>{phoneAndWhatsapp}</span></div>
+              <div><strong>Email</strong><span>{hasConfiguredEmail ? <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(siteSettingsEmail)}`} target="_blank" rel="noopener noreferrer">{siteSettingsEmail}</a> : setting('email')}</span></div>
+            </div>
+            <div className="social-links">
+              <strong>{setting('social_follow_label')}</strong>
+              <div>
+                <SocialLink href={setting('instagram_url')} label="Instagram" icon="instagram" />
+                <SocialLink href={setting('linkedin_url')} label="LinkedIn" icon="linkedin" />
+                <SocialLink href={setting('facebook_url')} label="Facebook" icon="facebook" />
+                <SocialLink href={setting('youtube_url')} label="YouTube" icon="youtube" />
+              </div>
+              <small>{setting('social_links_note')}</small>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
     {termsOpen && <div className="terms-modal" role="dialog" aria-modal="true" aria-label="Terms and Conditions" onClick={() => setTermsOpen(false)}>
       <article className="terms-document" onClick={(event) => event.stopPropagation()}>
