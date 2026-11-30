@@ -122,7 +122,7 @@ Deno.serve(async (request) => {
     body: JSON.stringify({
       from: fromEmail,
       to: [recipient],
-      subject: 'New Website Enquiry – GroundCraft',
+      subject: 'New Website Enquiry – EdenPlay',
       reply_to: email,
       text,
     }),

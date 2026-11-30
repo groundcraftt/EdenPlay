@@ -37,18 +37,18 @@ const image = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit
 
 export const sportsServices: Service[] = [
   { slug: 'cricket-grounds-turf', number: '01', title: 'Cricket Grounds & Turf', text: 'Cricket turf, practice pitches, nets, boundary areas and training facilities.', image: image('photo-1531415074968-036ba1b575da'), category: 'sports' },
-  { slug: 'rugby-grounds', number: '02', title: 'Rugby Grounds', text: 'Rugby fields, mini rugby grounds, goalposts and playing surfaces.', image: image('photo-1518609878373-06d740f60d8b'), category: 'sports' },
-  { slug: 'football-grounds', number: '03', title: 'Football Grounds', text: 'Full-size, mini, 5-a-side and 7-a-side football turfs.', image: image('photo-1553778263-73a83bab9b0c'), category: 'sports' },
-  { slug: 'basketball-courts', number: '04', title: 'Basketball Courts', text: 'Full-size and half-court basketball facilities.', image: image('photo-1546519638-68e109498ffc'), category: 'sports' },
-  { slug: 'badminton-courts', number: '05', title: 'Badminton Courts', text: 'Indoor and outdoor badminton facilities.', image: image('photo-1626224583764-f87db24ac4ea'), category: 'sports' },
-  { slug: 'volleyball-courts', number: '06', title: 'Volleyball Courts', text: 'Indoor, outdoor and beach volleyball courts.', image: image('photo-1612872087720-bb876e2e67d1'), category: 'sports' },
-  { slug: 'athletics-running-tracks', number: '07', title: 'Athletics & Running Tracks', text: 'Running tracks, jogging tracks and athletics facilities.', image: image('photo-1552674605-db6ffd4facb5'), category: 'sports' },
+  { slug: 'football-grounds', number: '02', title: 'Football Grounds', text: 'Full-size, mini, 5-a-side and 7-a-side football turfs.', image: image('photo-1553778263-73a83bab9b0c'), category: 'sports' },
+  { slug: 'basketball-courts', number: '03', title: 'Basketball Courts', text: 'Full-size and half-court basketball facilities.', image: image('photo-1546519638-68e109498ffc'), category: 'sports' },
+  { slug: 'badminton-courts', number: '04', title: 'Badminton Courts', text: 'Indoor and outdoor badminton facilities.', image: image('photo-1626224583764-f87db24ac4ea'), category: 'sports' },
+  { slug: 'volleyball-courts', number: '05', title: 'Volleyball Courts', text: 'Indoor, outdoor and beach volleyball courts.', image: image('photo-1612872087720-bb876e2e67d1'), category: 'sports' },
+  { slug: 'athletics-running-tracks', number: '06', title: 'Athletics & Running Tracks', text: 'Running tracks, jogging tracks and athletics facilities.', image: image('photo-1552674605-db6ffd4facb5'), category: 'sports' },
+  { slug: 'rugby-grounds', number: '07', title: 'Rugby Grounds', text: 'Rugby fields, mini rugby grounds, goalposts and playing surfaces.', image: image('photo-1518609878373-06d740f60d8b'), category: 'sports' },
 ]
 
 export const learningServices: Service[] = [
-  { slug: 'kids-playgrounds', number: '01', title: 'Kids Playgrounds', text: 'Swings, slides, seesaws, climbing frames and complete outdoor play areas.', image: '/images/kids-playground-equipment.png', category: 'learning' },
-  { slug: 'kids-classroom-construction', number: '02', title: 'Kids Classroom Construction', text: 'Preschool and kindergarten classroom construction, interiors and child-friendly learning spaces.', image: image('photo-1503676260728-1c00da094a0b'), category: 'learning' },
-  { slug: 'school-furniture-play-equipment', number: '03', title: 'School Furniture & Play Equipment', text: "Children's desks, chairs, storage units, educational toys, Montessori equipment and learning materials.", image: image('photo-1588072432836-e10032774350'), category: 'learning' },
+  { slug: 'kids-playgrounds', number: '08', title: 'Kids Playgrounds', text: 'Swings, slides, seesaws, climbing frames and complete outdoor play areas.', image: '/images/kids-playground-equipment.png', category: 'learning' },
+  { slug: 'kids-classroom-construction', number: '09', title: 'Kids Classroom Construction', text: 'Preschool and kindergarten classroom construction, interiors and child-friendly learning spaces.', image: image('photo-1503676260728-1c00da094a0b'), category: 'learning' },
+  { slug: 'school-furniture-play-equipment', number: '10', title: 'School Furniture & Play Equipment', text: "Children's desks, chairs, storage units, educational toys, Montessori equipment and learning materials.", image: image('photo-1588072432836-e10032774350'), category: 'learning' },
 ]
 
 export const services = [...sportsServices, ...learningServices]

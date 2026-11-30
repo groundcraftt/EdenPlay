@@ -8,9 +8,9 @@ export type WebsiteContentSeed = {
 export const websiteContentDefaults: WebsiteContentSeed[] = [
   {
     section_key: 'intro',
-    label: 'About GroundCraft',
-    heading: 'About GroundCraft',
-    body: 'GroundCraft is a Bihar-based sports infrastructure and recreational space development company serving clients across India. We plan and build sports grounds, courts and purposeful recreational spaces, along with children’s playgrounds featuring swings, slides and climbing equipment.',
+    label: 'About EdenPlay',
+    heading: 'About EdenPlay',
+    body: 'EdenPlay is a Bihar-based sports infrastructure and recreational space development company serving clients across India. We plan and build sports grounds, courts and purposeful recreational spaces, along with children’s playgrounds featuring swings, slides and climbing equipment.',
   },
   { section_key: 'intro-label', label: 'Intro eyebrow', heading: 'Bihar-Based. Serving All of India.', body: '' },
   { section_key: 'services-label', label: 'Services eyebrow', heading: 'What we do', body: '' },
@@ -25,7 +25,7 @@ export const websiteContentDefaults: WebsiteContentSeed[] = [
     section_key: 'products-overview',
     label: 'Products overview',
     heading: 'Materials and play made purposeful.',
-    body: 'Explore the products that support GroundCraft sports environments, playgrounds and learning spaces.',
+    body: 'Explore the products that support EdenPlay sports environments, playgrounds and learning spaces.',
   },
   { section_key: 'projects-label', label: 'Projects eyebrow', heading: 'Our projects', body: '' },
   {
@@ -34,44 +34,44 @@ export const websiteContentDefaults: WebsiteContentSeed[] = [
     heading: 'Made for real life.',
     body: 'Every brief is different. Our commitment to thoughtful execution stays the same.',
   },
-  { section_key: 'why-label', label: 'Why GroundCraft eyebrow', heading: 'Why GroundCraft', body: '' },
+  { section_key: 'why-label', label: 'Why EdenPlay eyebrow', heading: 'Why EdenPlay', body: '' },
   {
     section_key: 'why-overview',
-    label: 'Why GroundCraft overview',
+    label: 'Why EdenPlay overview',
     heading: 'Good spaces start with good questions.',
     body: 'We listen closely, plan carefully and stay involved throughout the build. It is a simple approach, but it changes the result.',
   },
   {
     section_key: 'why-thoughtful',
-    label: 'Why GroundCraft: Thoughtful from the start',
+    label: 'Why EdenPlay: Thoughtful from the start',
     heading: 'Thoughtful from the start',
     body: 'Every detail begins with understanding the people and play the space is for.',
   },
   {
     section_key: 'why-clear',
-    label: 'Why GroundCraft: Clear by design',
+    label: 'Why EdenPlay: Clear by design',
     heading: 'Clear by design',
     body: 'Practical communication keeps every stage of a project moving with confidence.',
   },
   {
     section_key: 'why-lived-in',
-    label: 'Why GroundCraft: Made to be lived in',
+    label: 'Why EdenPlay: Made to be lived in',
     heading: 'Made to be lived in',
     body: 'We care about how a space feels on day one — and years after.',
   },
-  { section_key: 'contact-label', label: 'Contact eyebrow', heading: 'Contact GroundCraft', body: '' },
+  { section_key: 'contact-label', label: 'Contact eyebrow', heading: 'Contact EdenPlay', body: '' },
   {
     section_key: 'contact-overview',
     label: 'Contact overview',
     heading: 'Let’s build a place people remember.',
-    body: 'GroundCraft is a Bihar-based sports and recreational infrastructure company serving clients across India.',
+    body: 'EdenPlay is a Bihar-based sports and recreational infrastructure company serving clients across India.',
   },
 ]
 
 export const siteSettingsDefaults: Record<string, string> = {
-  company_name: 'GroundCraft',
+  company_name: 'EdenPlay',
   letterhead_tagline: 'Sports Infrastructure and Playground Solution',
-  letterhead_logo_path: '/groundcraft-logo.png',
+  letterhead_logo_path: '/edenplay-logo.jpeg',
   company_description: 'Bihar-based sports and recreational infrastructure company',
   coverage: 'Pan India',
   address: 'Business address to be provided',
@@ -84,8 +84,8 @@ export const siteSettingsDefaults: Record<string, string> = {
   linkedin_url: '',
   youtube_url: '',
   footer_tagline: 'Sports infrastructure, thoughtfully built.',
-  footer_copyright: '© {year} GroundCraft',
-  social_follow_label: 'Follow GroundCraft',
+  footer_copyright: '© {year} EdenPlay',
+  social_follow_label: 'Follow EdenPlay',
   social_links_note: 'Official social links will be added when provided.',
 }
 

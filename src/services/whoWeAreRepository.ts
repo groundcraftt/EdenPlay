@@ -70,7 +70,7 @@ export const whoWeAreDefaults = {
   intro: {
     section_key: 'who-we-are',
     heading: 'Who We Are',
-    body: 'GroundCraft is a Bihar-based sports and recreational infrastructure company serving clients across India. Replace this text with the approved company story and values.',
+    body: 'EdenPlay is a Bihar-based sports and recreational infrastructure company serving clients across India. Replace this text with the approved company story and values.',
     details: 'Detailed company description to be added when approved.',
     image_path: null,
   },
@@ -91,15 +91,22 @@ const publicUrl = (path: string | null) => {
   return requireSupabase().storage.from('website-images').getPublicUrl(path).data.publicUrl
 }
 
+const edenPlayBrandText = (value: string) => value
+  .replace(/groundcraft\s*infra/gi, 'EdenPlay')
+  .replace(/groundcraft/gi, 'EdenPlay')
+  .replace(/GROUNDCRAFT\s+INFRA/gi, 'EdenPlay')
+  .replace(/GroundCraft(?:\s+Infra)?/g, 'EdenPlay')
+  .replace(/Groundcraft(?:\s+infra)?/g, 'EdenPlay')
+
 const normalize = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const slugify = (value: string) => normalize(value).replace(/\s+/g, '-')
 
 const mapIntro = (row: WhoWeAreIntroRow | null): WhoWeAreIntro | null => row ? {
   id: row.id,
   section_key: row.section_key,
-  heading: row.heading || '',
-  body: row.body || '',
-  details: row.details || '',
+  heading: edenPlayBrandText(row.heading || ''),
+  body: edenPlayBrandText(row.body || ''),
+  details: edenPlayBrandText(row.details || ''),
   image_path: row.image_path || null,
   image_url: publicUrl(row.image_path || null),
 } : null
@@ -117,11 +124,11 @@ const mapMember = (row: WhoWeAreMemberRow): WhoWeAreMember => ({
   id: row.id,
   slug: row.slug || null,
   member_type: getMemberType(row),
-  name: row.name || '',
-  designation: row.designation || '',
-  introduction: row.introduction || row.biography || '',
-  qualifications: row.qualifications || '',
-  areas_of_interest: row.areas_of_interest || '',
+  name: edenPlayBrandText(row.name || ''),
+  designation: edenPlayBrandText(row.designation || ''),
+  introduction: edenPlayBrandText(row.introduction || row.biography || ''),
+  qualifications: edenPlayBrandText(row.qualifications || ''),
+  areas_of_interest: edenPlayBrandText(row.areas_of_interest || ''),
   image_path: row.image_path || null,
   image_url: publicUrl(row.image_path || null),
   sort_order: row.sort_order ?? row.display_order ?? 0,

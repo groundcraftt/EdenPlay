@@ -40,7 +40,7 @@ const defaultWebsiteContent = Object.fromEntries(websiteContentDefaults.map(({ s
 ])) as Record<string, PublicContentRow>
 
 function Logo({ companyName }: { companyName: string }) {
-  return <a className="logo" href="#top" aria-label={`${companyName} home`}><img src="/groundcraft-logo.png" alt="" /><span>{companyName}</span></a>
+  return <a className="logo" href="#top" aria-label={`${companyName} home`}><img src="/edenplay-logo.jpeg" alt="" /><span>{companyName}</span></a>
 }
 
 function SocialLink({ href, label, icon }: { href: string; label: string; icon: 'instagram' | 'facebook' | 'linkedin' | 'youtube' }) {
@@ -48,7 +48,7 @@ function SocialLink({ href, label, icon }: { href: string; label: string; icon: 
   return <a
     href={destination || '#'}
     onClick={destination ? undefined : (event) => event.preventDefault()}
-    aria-label={destination ? `GroundCraft on ${label}` : `${label} URL to be provided`}
+    aria-label={destination ? `EdenPlay on ${label}` : `${label} URL to be provided`}
     target={destination ? '_blank' : undefined}
     rel={destination ? 'noreferrer' : undefined}
   ><Icon name={icon} size={17} /></a>
@@ -71,7 +71,7 @@ const termsSections = [
     "Materials specifically purchased, manufactured or ordered for the client's project cannot be returned for a refund merely because the client changes their decision.",
     'If the project is cancelled after material delivery, the client remains responsible for the cost of delivered materials, completed work and other approved expenses incurred up to the cancellation date.',
     'Any remaining recoverable amount, if applicable, shall be settled after preparing the final project account.',
-    'If GroundCraft is unable to perform the agreed work due to its own material breach, the parties shall settle the matter according to the agreement and applicable law. Unused amounts due to the client shall be refunded where legally payable.',
+    'If EdenPlay is unable to perform the agreed work due to its own material breach, the parties shall settle the matter according to the agreement and applicable law. Unused amounts due to the client shall be refunded where legally payable.',
     'Refund requests must be submitted in writing.',
   ] },
   { title: '3. Material Delivery Policy', items: [
@@ -93,7 +93,7 @@ const termsSections = [
     'The project shall commence on the agreed commencement date, subject to site readiness and receipt of the required advance payment.',
     'Delays caused by weather conditions, natural disasters, government restrictions, material shortages, transport interruptions or other circumstances beyond reasonable control may extend the completion timeline.',
     "Delays caused by the client's failure to provide site access, approvals or scheduled payments may also extend the timeline.",
-    'GroundCraft shall inform the client of significant delays and the revised expected completion date.',
+    'EdenPlay shall inform the client of significant delays and the revised expected completion date.',
     'Any delay penalties, if applicable, must be separately agreed upon in writing.',
   ] },
   { title: '6. Client Responsibilities', items: [
@@ -112,7 +112,7 @@ const termsSections = [
     'Verbal instructions shall not automatically modify the original agreement.',
   ] },
   { title: '8. Site Safety & Liability Policy', items: [
-    'GroundCraft shall take reasonable safety precautions during construction.',
+    'EdenPlay shall take reasonable safety precautions during construction.',
     'The client shall restrict unauthorized access to active construction areas.',
     'Both parties shall cooperate to maintain a safe working environment.',
     'Each party shall be responsible for losses or damages arising from its own negligence or breach, subject to applicable law.',
@@ -120,7 +120,7 @@ const termsSections = [
   ] },
   { title: '9. Warranty & Defect Liability Policy', items: [
     'Any warranty shall be limited to the specific materials, equipment and workmanship covered by the approved quotation or separate written warranty.',
-    'Defects arising from poor workmanship attributable to GroundCraft shall be addressed during the agreed defect liability period.',
+    'Defects arising from poor workmanship attributable to EdenPlay shall be addressed during the agreed defect liability period.',
     'Damage caused by misuse, unauthorized modifications, accidents, improper maintenance, normal wear and tear or events beyond reasonable control shall not be covered unless otherwise agreed.',
     'The agreed warranty period shall be recorded in the project quotation or written warranty certificate.',
     'Agreed Warranty / Defect Liability Period: __________ Months.',
@@ -151,7 +151,7 @@ const termsSections = [
     'Both parties shall retain a signed copy of the agreement and its attachments.',
   ] },
   { title: '14. Final Declaration', items: [
-    'The client confirms that they have read and understood all the Terms, Conditions, Payment Rules, Refund Rules and Policies of GroundCraft.',
+    'The client confirms that they have read and understood all the Terms, Conditions, Payment Rules, Refund Rules and Policies of EdenPlay.',
     'The client voluntarily agrees to follow the terms mentioned in this agreement.',
   ] },
 ]
@@ -167,28 +167,28 @@ const warrantyDocument: Record<string, { heading: string; body: string }> = {
   'warranty-valid-from': { heading: 'Warranty Valid From', body: '____ / ____ / ______' },
   'warranty-valid-until': { heading: 'Warranty Valid Until', body: '____ / ____ / ______' },
   'warranty-1-heading': { heading: '1. WARRANTY COVERAGE', body: '' },
-  'warranty-1-body': { heading: '', body: 'GroundCraft provides warranty coverage for defects arising from workmanship and materials supplied by the contractor, subject to the agreed project specifications and conditions.' },
-  'warranty-1-coverage': { heading: '', body: 'Coverage may include construction workmanship defects; installation-related defects; defects in materials supplied by GroundCraft; flooring or surface defects arising from faulty workmanship; and other items specifically covered in the approved quotation or warranty certificate.' },
+  'warranty-1-body': { heading: '', body: 'EdenPlay provides warranty coverage for defects arising from workmanship and materials supplied by the contractor, subject to the agreed project specifications and conditions.' },
+  'warranty-1-coverage': { heading: '', body: 'Coverage may include construction workmanship defects; installation-related defects; defects in materials supplied by EdenPlay; flooring or surface defects arising from faulty workmanship; and other items specifically covered in the approved quotation or warranty certificate.' },
   'warranty-2-heading': { heading: '2. WARRANTY CONDITIONS', body: '' },
   'warranty-2-1': { heading: '', body: 'Warranty begins from the official project handover date.' },
   'warranty-2-2': { heading: '', body: 'The client must use the playground/court for its intended purpose.' },
-  'warranty-2-3': { heading: '', body: 'Any warranty claim must be reported to GroundCraft in writing during the warranty period.' },
-  'warranty-2-4': { heading: '', body: 'GroundCraft may inspect the reported issue before approving repair work.' },
+  'warranty-2-3': { heading: '', body: 'Any warranty claim must be reported to EdenPlay in writing during the warranty period.' },
+  'warranty-2-4': { heading: '', body: 'EdenPlay may inspect the reported issue before approving repair work.' },
   'warranty-2-5': { heading: '', body: 'Genuine defects covered under warranty shall be repaired without additional labour or material charges, subject to the agreed warranty terms.' },
   'warranty-2-6': { heading: '', body: 'Warranty does not automatically extend to the entire project if only specific components or materials are covered in the original quotation.' },
   'warranty-3-heading': { heading: '3. WARRANTY EXCLUSIONS', body: '' },
   'warranty-3-body': { heading: '', body: 'Warranty does not cover damage or defects caused by misuse, negligence or improper handling; heavy vehicles or equipment used on the sports surface without approval; natural disasters, floods, earthquakes or other force majeure events; unauthorised drilling, cutting, modification or repair; poor drainage or water accumulation outside the contractor\'s agreed scope; normal wear and tear; third-party damage, vandalism or external activities; or failure to carry out routine maintenance.' },
   'warranty-4-heading': { heading: '4. MAINTENANCE RESPONSIBILITIES', body: '' },
   'warranty-4-body': { heading: '', body: 'The client/school shall be responsible for regular cleaning; keeping drainage channels clear; preventing unnecessary water accumulation; avoiding sharp objects, chemicals or unsuitable equipment on the surface; periodic inspection of flooring, markings, fencing and sports equipment; promptly reporting visible defects or damage; and avoiding unauthorised repairs or modifications.' },
-  'warranty-5-heading': { heading: '5. MAINTENANCE SERVICES BY GroundCraft', body: '' },
-  'warranty-5-intro': { heading: '', body: 'GroundCraft may provide inspection, repair and maintenance services upon the client\'s request.' },
+  'warranty-5-heading': { heading: '5. MAINTENANCE SERVICES BY EdenPlay', body: '' },
+  'warranty-5-intro': { heading: '', body: 'EdenPlay may provide inspection, repair and maintenance services upon the client\'s request.' },
   'warranty-5-visits': { heading: 'Routine maintenance visits', body: '____________________' },
   'warranty-5-included': { heading: 'Number of included visits', body: '____________________' },
   'warranty-5-charges': { heading: 'Additional visit charges', body: 'As per separate quotation.' },
   'warranty-5-contract': { heading: 'Paid maintenance contract period (if applicable)', body: '____________________' },
   'warranty-5-approval': { heading: '', body: 'Any paid maintenance service must be approved by the client before work begins.' },
   'warranty-6-heading': { heading: '6. WARRANTY CLAIM PROCEDURE', body: '' },
-  'warranty-6-1': { heading: '', body: 'Submit a written complaint to GroundCraft.' },
+  'warranty-6-1': { heading: '', body: 'Submit a written complaint to EdenPlay.' },
   'warranty-6-2': { heading: '', body: 'Mention the project name and handover date.' },
   'warranty-6-3': { heading: '', body: 'Describe the defect and its location.' },
   'warranty-6-4': { heading: '', body: 'Attach photographs or videos wherever possible.' },
@@ -207,7 +207,7 @@ const warrantyDocument: Record<string, { heading: string; body: string }> = {
   'warranty-9-client-designation': { heading: 'Designation', body: '_________________________' },
   'warranty-9-client-signature': { heading: 'Signature & School Seal', body: '_____________' },
   'warranty-9-client-date': { heading: 'Date', body: '____ / ____ / ______' },
-  'warranty-9-company-heading': { heading: 'FOR GroundCraft', body: '' },
+  'warranty-9-company-heading': { heading: 'FOR EdenPlay', body: '' },
   'warranty-9-company-signatory': { heading: 'Authorised Signatory', body: '__________________' },
   'warranty-9-company-signature': { heading: 'Signature', body: '__________________________' },
   'warranty-9-company-date': { heading: 'Date', body: '____ / ____ / ______' },
@@ -238,7 +238,7 @@ function ProductCard({ product, onEnquire, whatsappNumber }: { product: Product;
   const moveImage = (direction: -1 | 1) => {
     setImageIndex((current) => (current + direction + images.length) % images.length)
   }
-  const whatsappMessage = `Hello GroundCraft, I am interested in ${product.title}. Please share more details and pricing.`
+  const whatsappMessage = `Hello EdenPlay, I am interested in ${product.title}. Please share more details and pricing.`
 
   return <article id={`product-${product.slug}`} className="product-card"><div className="product-image"><img src={images[0]} alt="" loading="lazy" /></div><div className="product-card-content"><h3>{product.title}</h3><p>{product.description}</p><button onClick={() => { setImageIndex(0); setIsPreviewOpen(false); setIsOpen(true) }}>View Product <Icon name="arrow" size={17} /></button></div>{isOpen && <div className="product-modal" role="dialog" aria-modal="true" aria-label={`${product.title} details`} onClick={() => setIsOpen(false)}><div className="product-dialog" onClick={(event) => event.stopPropagation()}><button className="product-dialog-close" onClick={() => setIsOpen(false)} aria-label="Close product details"><Icon name="close" size={22} /></button><div className="product-gallery"><div className="product-image-stage"><button className="product-main-image" type="button" onClick={() => setIsPreviewOpen(true)} aria-label={`View full-size image of ${product.title}`}><img src={images[imageIndex]} alt={product.title} /></button>{hasMultipleImages && <><button className="product-image-nav product-image-prev" type="button" onClick={() => moveImage(-1)} aria-label="Previous product image"><Icon name="arrow" size={22} /></button><button className="product-image-nav product-image-next" type="button" onClick={() => moveImage(1)} aria-label="Next product image"><Icon name="arrow" size={22} /></button></>}</div>{hasMultipleImages && <div className="product-thumbs">{images.map((image, index) => <button className={index === imageIndex ? 'is-active' : ''} key={`${image}-${index}`} onClick={() => setImageIndex(index)} aria-label={`View product image ${index + 1}`} aria-pressed={index === imageIndex}><img src={image} alt="" loading="lazy" /></button>)}</div>}</div><div className="product-detail"><span>{categoryLabel}</span><h3>{product.title}</h3><p>{product.description}</p><h4>Features</h4><ul>{product.features.map((feature) => <li key={feature}>{feature}</li>)}</ul><h4>Applications</h4><p>{product.applications}</p><h4>Specifications</h4><p className="product-spec">{product.specifications}</p><div className="product-enquiry"><button className="button button-green" onClick={() => { setIsOpen(false); onEnquire(product) }}>Enquire Now <Icon name="arrow" size={16} /></button>{whatsappNumber ? <a className="product-whatsapp" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`} target="_blank" rel="noreferrer">WhatsApp enquiry <Icon name="arrow" size={16} /></a> : <span className="product-whatsapp is-disabled">WhatsApp enquiry</span>}<p className="product-whatsapp-note" role="status">{whatsappNumber ? '' : 'WhatsApp is unavailable. Please ask the admin to add a number in Site Settings.'}</p></div></div></div>{isPreviewOpen && <div className="product-image-preview" role="dialog" aria-modal="true" aria-label={`${product.title} full-size image`} onClick={(event) => { event.stopPropagation(); setIsPreviewOpen(false) }}><button type="button" className="product-preview-close" aria-label="Close full-size image preview" onClick={() => setIsPreviewOpen(false)}><Icon name="close" size={24} /></button><img src={images[imageIndex]} alt={`${product.title} full-size`} onClick={(event) => event.stopPropagation()} /></div>}</div>}</article>
 }
@@ -489,11 +489,11 @@ function App() {
   const submitWarrantyClaim = () => {
     const recipient = setting('email').trim()
     if (!recipient || ['Business email to be provided', 'Contact number to be provided'].includes(recipient)) {
-      setWarrantyClaimMessage('Company email is not configured. Please contact GroundCraft directly to submit a warranty claim.')
+      setWarrantyClaimMessage('Company email is not configured. Please contact EdenPlay directly to submit a warranty claim.')
       return
     }
-    const subject = 'Warranty Claim – GroundCraft – [Project Name]'
-    const body = `Dear GroundCraft Team,\n\nI would like to submit a warranty claim.\n\nProject Name:\nClient / School Name:\nProject Location:\nHandover Date:\nWarranty Period:\nDefect / Issue Description:\nLocation of Defect:\nDate When Issue Was Noticed:\nContact Person:\nMobile Number:\n\nI have attached photographs/videos of the reported issue for your review.\n\nRegards,\nClient Name:`
+    const subject = 'Warranty Claim – EdenPlay – [Project Name]'
+    const body = `Dear EdenPlay Team,\n\nI would like to submit a warranty claim.\n\nProject Name:\nClient / School Name:\nProject Location:\nHandover Date:\nWarranty Period:\nDefect / Issue Description:\nLocation of Defect:\nDate When Issue Was Noticed:\nContact Person:\nMobile Number:\n\nI have attached photographs/videos of the reported issue for your review.\n\nRegards,\nClient Name:`
     const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipient)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
     const mailtoUrl = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
     const gmailWindow = window.open(gmailUrl, '_blank', 'noopener,noreferrer')
@@ -510,7 +510,7 @@ function App() {
         <a href="#services" onClick={closeMenu}>Our Services</a>
         <a href="#projects" onClick={() => { openProjects(); closeMenu() }}>Our Project</a>
         <a href="#who-we-are" onClick={closeMenu}>Who We Are</a>
-        <a href="#why-groundcraft" onClick={closeMenu}>Why GroundCraft</a>
+        <a href="#why-groundcraft" onClick={closeMenu}>Why EdenPlay</a>
         <details className="explore-menu product-menu" ref={productsMenuRef}>
           <summary>Products <Icon name="arrow" size={14} /></summary>
           <div className="products-mega-dropdown">
@@ -540,7 +540,7 @@ function App() {
     <main>    <section className="products section" id="products"><div className="container"><div className="section-heading products-heading"><div><p className="eyebrow"><span /> {websiteContent['products-label'].heading}</p><h2>{renderHeading('products-overview')}</h2></div><p>{websiteContent['products-overview'].body}</p></div><div className="product-category" id="products-sports"><div className="product-category-heading"><span>01</span><h3>Sports Turf <em>&amp; Infrastructure</em></h3></div><div className="product-grid">{sportsProducts.map((product) => <ProductCard product={product} key={product.slug} onEnquire={enquireAbout} whatsappNumber={whatsappNumber} />)}</div></div><div className="product-category" id="products-kids"><div className="product-category-heading"><span>02</span><h3>Kids Play <em>&amp; Playground Equipment</em></h3></div><div className="product-grid">{kidsProducts.map((product) => <ProductCard product={product} key={product.slug} onEnquire={enquireAbout} whatsappNumber={whatsappNumber} />)}</div></div></div></section>
       <section className="hero"><div className="hero-image" style={{ backgroundImage: `url("${homepageBannerUrl}")` }} /><div className="hero-scrim" /></section>
 
-      <section className="intro section" id="about"><div className="container intro-grid"><div><p className="intro-eyebrow">{websiteContent['intro-label'].heading}</p><h2>{websiteContent.intro.heading}</h2>{websiteContent.intro.image_url && <img className="intro-content-image" src={websiteContent.intro.image_url} alt="GroundCraft introduction" loading="lazy" />}</div><div className="intro-copy"><p>{websiteContent.intro.body}</p></div></div></section>
+      <section className="intro section" id="about"><div className="container intro-grid"><div><p className="intro-eyebrow">{websiteContent['intro-label'].heading}</p><h2>{websiteContent.intro.heading}</h2>{websiteContent.intro.image_url && <img className="intro-content-image" src={websiteContent.intro.image_url} alt="EdenPlay introduction" loading="lazy" />}</div><div className="intro-copy"><p>{websiteContent.intro.body}</p></div></div></section>
 
       <section className="services section section-dark" id="services"><div className="container"><div className="section-heading"><div><p className="eyebrow light"><span /> {websiteContent['services-label'].heading}</p><h2>{renderHeading('services-overview')}</h2></div><p>{websiteContent['services-overview'].body}</p></div><div className="service-category"><div className="service-category-heading"><span>01</span><h3>Sports Grounds <em>&amp; Courts</em></h3></div><div className="service-grid">{sportsServices.map((service) => <ServiceCard service={service} key={service.title} onSelect={openProjects} />)}</div></div><div className="service-category service-category-learning"><div className="service-category-heading"><span>02</span><h3>Kids Playgrounds <em>&amp; Learning Spaces</em></h3></div><div className="service-grid">{learningServices.map((service) => <ServiceCard service={service} key={service.title} onSelect={openProjects} />)}</div></div></div></section>
 
@@ -595,10 +595,10 @@ function App() {
       <section className="why section" id="why-groundcraft">
         <div className="container">
           <div className="why-heading">
-            <p className="eyebrow"><span /> Why GroundCraft</p>
-            <h2>Why Choose GroundCraft?</h2>
+            <p className="eyebrow"><span /> Why EdenPlay</p>
+            <h2>Why Choose EdenPlay?</h2>
             <h3>Built on Expertise. Backed by Commitment.</h3>
-            <p>At GroundCraft, we believe that building a sports facility or recreational space is more than just completing a project. It is about creating something reliable, functional and built to last.</p>
+            <p>At EdenPlay, we believe that building a sports facility or recreational space is more than just completing a project. It is about creating something reliable, functional and built to last.</p>
           </div>
           <div className="why-card-grid">
             <article className="why-card"><div className="why-card-icon"><Icon name="team" size={24} /></div><span>01</span><h3>An Experienced Professional Team</h3><p>Our team includes experienced civil engineers, architects, project managers and skilled professionals who understand every stage of project development.</p></article>
@@ -611,12 +611,12 @@ function App() {
         </div>
       </section>
 
-            <section className="contact section" id="contact"><div className="container contact-grid"><div className="contact-intro"><p className="eyebrow"><span /> {websiteContent['contact-label'].heading}</p><h2>{renderHeading('contact-overview')}</h2><p>{websiteContent['contact-overview'].body}</p><div className="contact-facts"><div><strong>Company</strong><span>{setting('company_name')}</span><small>{setting('company_description')}</small></div><div><strong>Coverage</strong><span>{setting('coverage')}</span></div><div><strong>Address</strong><span>{setting('address')}</span></div><div><strong>Phone &amp; WhatsApp</strong><span>{phoneAndWhatsapp}</span></div><div><strong>Email</strong><span>{setting('email')}</span></div></div><div className="social-links"><strong>{setting('social_follow_label')}</strong><div><SocialLink href={setting('instagram_url')} label="Instagram" icon="instagram" /><SocialLink href={setting('linkedin_url')} label="LinkedIn" icon="linkedin" /><SocialLink href={setting('facebook_url')} label="Facebook" icon="facebook" /><SocialLink href={setting('youtube_url')} label="YouTube" icon="youtube" /></div><small>{setting('social_links_note')}</small></div></div><form className="contact-form" onSubmit={submitEnquiry}><input type="hidden" name="product" value={productEnquiry} /><input type="hidden" name="startedAt" value={enquiryStartedAt} /><div className="website-honeypot" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div><div className="form-row"><label>Your name<input required name="name" placeholder="Name" onInput={(event) => event.currentTarget.setCustomValidity('')} /></label><label>Phone number<input required name="phone" type="tel" placeholder="Phone number" onInput={(event) => event.currentTarget.setCustomValidity('')} /></label></div><div className="form-row"><label>Email address<input required name="email" type="email" placeholder="you@example.com" /></label><label>Interested in<select required name="interest" defaultValue=""><option value="" disabled>Select an option</option><option>Services</option><option>Products</option><option>Projects</option></select></label></div><label>Message<textarea required name="message" placeholder="Tell us about your requirement..." rows={5} /></label><button className="button button-green" type="submit" disabled={enquirySending}>{enquirySending ? 'Sending enquiry…' : submitted ? 'Enquiry sent successfully' : 'Submit enquiry'} <Icon name={submitted ? 'check' : 'arrow'} size={17} /></button>{enquiryError && <small role="alert" style={{ color: '#a44840' }}>{enquiryError}</small>}{submitted && <small role="status">Your enquiry was sent successfully. GroundCraft will contact you soon.</small>}</form></div></section>
+            <section className="contact section" id="contact"><div className="container contact-grid"><div className="contact-intro"><p className="eyebrow"><span /> {websiteContent['contact-label'].heading}</p><h2>{renderHeading('contact-overview')}</h2><p>{websiteContent['contact-overview'].body}</p><div className="contact-facts"><div><strong>Company</strong><span>{setting('company_name')}</span><small>{setting('company_description')}</small></div><div><strong>Coverage</strong><span>{setting('coverage')}</span></div><div><strong>Address</strong><span>{setting('address')}</span></div><div><strong>Phone &amp; WhatsApp</strong><span>{phoneAndWhatsapp}</span></div><div><strong>Email</strong><span>{setting('email')}</span></div></div><div className="social-links"><strong>{setting('social_follow_label')}</strong><div><SocialLink href={setting('instagram_url')} label="Instagram" icon="instagram" /><SocialLink href={setting('linkedin_url')} label="LinkedIn" icon="linkedin" /><SocialLink href={setting('facebook_url')} label="Facebook" icon="facebook" /><SocialLink href={setting('youtube_url')} label="YouTube" icon="youtube" /></div><small>{setting('social_links_note')}</small></div></div><form className="contact-form" onSubmit={submitEnquiry}><input type="hidden" name="product" value={productEnquiry} /><input type="hidden" name="startedAt" value={enquiryStartedAt} /><div className="website-honeypot" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div><div className="form-row"><label>Your name<input required name="name" placeholder="Name" onInput={(event) => event.currentTarget.setCustomValidity('')} /></label><label>Phone number<input required name="phone" type="tel" placeholder="Phone number" onInput={(event) => event.currentTarget.setCustomValidity('')} /></label></div><div className="form-row"><label>Email address<input required name="email" type="email" placeholder="you@example.com" /></label><label>Interested in<select required name="interest" defaultValue=""><option value="" disabled>Select an option</option><option>Services</option><option>Products</option><option>Projects</option></select></label></div><label>Message<textarea required name="message" placeholder="Tell us about your requirement..." rows={5} /></label><button className="button button-green" type="submit" disabled={enquirySending}>{enquirySending ? 'Sending enquiry…' : submitted ? 'Enquiry sent successfully' : 'Submit enquiry'} <Icon name={submitted ? 'check' : 'arrow'} size={17} /></button>{enquiryError && <small role="alert" style={{ color: '#a44840' }}>{enquiryError}</small>}{submitted && <small role="status">Your enquiry was sent successfully. EdenPlay will contact you soon.</small>}</form></div></section>
     </main>
     {termsOpen && <div className="terms-modal" role="dialog" aria-modal="true" aria-label="Terms and Conditions" onClick={() => setTermsOpen(false)}>
       <article className="terms-document" onClick={(event) => event.stopPropagation()}>
         <div className="terms-toolbar">
-          <span>GroundCraft</span>
+          <span>EdenPlay</span>
           <div>
             <button type="button" onClick={() => window.print()}>Print / Save PDF</button>
             <button type="button" className="terms-close" onClick={() => setTermsOpen(false)} aria-label="Close Terms and Conditions"><Icon name="close" size={20} /></button>
@@ -624,7 +624,7 @@ function App() {
         </div>
         <header className="terms-header">
           <div className="terms-letterhead">
-            <img src={setting('letterhead_logo_path') || '/groundcraft-logo.png'} alt={setting('company_name') || 'GroundCraft'} />
+            <img src="/edenplay-logo.jpeg" alt={setting('company_name') || 'EdenPlay'} />
             <address>
               <p>Address: {setting('address')}</p>
               <p>Phone: {setting('phone')}</p>
@@ -633,7 +633,7 @@ function App() {
             </address>
           </div>
           <div className="terms-brand">
-            <h2>{setting('company_name') || 'GroundCraft'}</h2>
+            <h2>{setting('company_name') || 'EdenPlay'}</h2>
             <p>{setting('letterhead_tagline') || 'Sports Infrastructure and Playground Solution'}</p>
           </div>
           <h3>TERMS &amp; CONDITIONS</h3>
@@ -648,7 +648,7 @@ function App() {
           <h3>CLIENT ACCEPTANCE</h3>
           <div className="terms-signature-grid">
             <div><strong>Client</strong><p>Name: ______________________________</p><p>Signature: ______________________________</p><p>Date: ____ / ____ / ______</p></div>
-            <div><strong>GroundCraft</strong><p>Authorized Representative: ______________________________</p><p>Signature: ______________________________</p><p>Date: ____ / ____ / ______</p></div>
+            <div><strong>EdenPlay</strong><p>Authorized Representative: ______________________________</p><p>Signature: ______________________________</p><p>Date: ____ / ____ / ______</p></div>
             <div><strong>Company Stamp / Seal</strong><p>______________________________________</p></div>
           </div>
           <p className="terms-retain">Both parties should retain a signed copy of this agreement and all attached quotations, BOQs and approved variations.</p>
@@ -658,7 +658,7 @@ function App() {
     {agreementOpen && <div className="terms-modal agreement-modal" role="dialog" aria-modal="true" aria-label="Construction Work Agreement" onClick={() => setAgreementOpen(false)}>
       <article className="terms-document agreement-document" onClick={(event) => event.stopPropagation()}>
         <div className="terms-toolbar">
-          <span>{setting('company_name') || 'GroundCraft'}</span>
+          <span>{setting('company_name') || 'EdenPlay'}</span>
           <div>
             <button type="button" onClick={() => window.print()}>Print / Save PDF</button>
             <button type="button" className="terms-close" onClick={() => setAgreementOpen(false)} aria-label="Close Agreement"><Icon name="close" size={20} /></button>
@@ -666,7 +666,7 @@ function App() {
         </div>
         <header className="terms-header">
           <div className="terms-letterhead">
-            <img src={setting('letterhead_logo_path') || '/groundcraft-logo.png'} alt={setting('company_name') || 'GroundCraft'} />
+            <img src="/edenplay-logo.jpeg" alt={setting('company_name') || 'EdenPlay'} />
             <address>
               <p>Address: {setting('address')}</p>
               <p>Phone: {setting('phone')}</p>
@@ -675,7 +675,7 @@ function App() {
             </address>
           </div>
           <div className="terms-brand">
-            <h2>{setting('company_name') || 'GroundCraft'}</h2>
+            <h2>{setting('company_name') || 'EdenPlay'}</h2>
             <p>{setting('letterhead_tagline') || 'Sports Infrastructure and Playground Solution'}</p>
           </div>
           <h3>CONSTRUCTION WORK AGREEMENT</h3>
@@ -698,7 +698,7 @@ function App() {
           <section className="agreement-section">
             <h3>2. SECOND PARTY — CONTRACTOR</h3>
             <div className="agreement-fields">
-              <div><strong>Business Name</strong><span>GroundCraft</span></div>
+              <div><strong>Business Name</strong><span>EdenPlay</span></div>
               <div><strong>Owner / Authorized Representative</strong><span>____________________________________</span></div>
               <div><strong>Business Address</strong><span>______________________________________________________</span></div>
               <div><strong>Mobile Number</strong><span>__________________________</span></div>
@@ -720,7 +720,7 @@ function App() {
 
           <section className="agreement-section">
             <h3>4. SCOPE OF WORK</h3>
-            <p>GroundCraft agrees to undertake the construction and development work as mutually approved by the client.</p>
+            <p>EdenPlay agrees to undertake the construction and development work as mutually approved by the client.</p>
             <p>Work may include:</p>
             <ol>
               <li>Site preparation and ground development;</li>
@@ -770,7 +770,7 @@ function App() {
             <p>By signing below, both parties confirm that they have read, understood and agreed to this Construction Work Agreement and its attached Terms &amp; Conditions and Policies.</p>
             <div className="agreement-signature-grid">
               <div><strong>FIRST PARTY — CLIENT</strong><p>Name: ______________________________</p><p>Designation: _________________________</p><p>Signature: ___________________________</p><p>Date: _______________________________</p></div>
-              <div><strong>SECOND PARTY — GroundCraft</strong><p>Authorized Person: ___________________</p><p>Designation: _________________________</p><p>Signature: ___________________________</p><p>Date: _______________________________</p></div>
+              <div><strong>SECOND PARTY — EdenPlay</strong><p>Authorized Person: ___________________</p><p>Designation: _________________________</p><p>Signature: ___________________________</p><p>Date: _______________________________</p></div>
               <div><strong>WITNESS 1</strong><p>Name: ______________________________</p><p>Address: ____________________________</p><p>Signature: ___________________________</p></div>
               <div><strong>WITNESS 2</strong><p>Name: ______________________________</p><p>Address: ____________________________</p><p>Signature: ___________________________</p></div>
             </div>
@@ -787,7 +787,7 @@ function App() {
             <h3>CLIENT ACCEPTANCE</h3>
             <div className="terms-signature-grid">
               <div><strong>Client</strong><p>Name: ______________________________</p><p>Signature: ______________________________</p><p>Date: ____ / ____ / ______</p></div>
-              <div><strong>GroundCraft</strong><p>Authorized Representative: ______________________________</p><p>Signature: ______________________________</p><p>Date: ____ / ____ / ______</p></div>
+              <div><strong>EdenPlay</strong><p>Authorized Representative: ______________________________</p><p>Signature: ______________________________</p><p>Date: ____ / ____ / ______</p></div>
               <div><strong>Company Stamp / Seal</strong><p>______________________________________</p></div>
             </div>
             <p className="terms-retain">Both parties should retain a signed copy of this agreement and all attached quotations, BOQs and approved variations.</p>
@@ -803,7 +803,7 @@ function App() {
         </div>
         <article className="terms-document warranty-document">
         <div className="terms-toolbar">
-          <span>{setting('company_name') || 'GroundCraft'}</span>
+          <span>{setting('company_name') || 'EdenPlay'}</span>
           <div>
             <button type="button" onClick={() => window.print()}>Print / Save PDF</button>
             <button type="button" className="terms-close" onClick={() => setWarrantyOpen(false)} aria-label="Close Warranty and Maintenance"><Icon name="close" size={20} /></button>
@@ -811,7 +811,7 @@ function App() {
         </div>
         <header className="terms-header">
           <div className="terms-letterhead">
-            <img src={setting('letterhead_logo_path') || '/groundcraft-logo.png'} alt={setting('company_name') || 'GroundCraft'} />
+            <img src="/edenplay-logo.jpeg" alt={setting('company_name') || 'EdenPlay'} />
             <address>
               <p>Address: {setting('address')}</p>
               <p>Phone: {setting('phone')}</p>
@@ -820,7 +820,7 @@ function App() {
             </address>
           </div>
           <div className="terms-brand">
-            <h2>{setting('company_name') || 'GroundCraft'}</h2>
+            <h2>{setting('company_name') || 'EdenPlay'}</h2>
             <p>{setting('letterhead_tagline') || 'Sports Infrastructure and Playground Solution'}</p>
           </div>
           <h3>{warranty('warranty-title').heading || 'WARRANTY & MAINTENANCE'}</h3>
@@ -850,7 +850,7 @@ function App() {
             <h3>{warranty('warranty-6-heading').heading}</h3>
             <p>Clients can submit warranty claims directly through the <strong>Submit Warranty Claim</strong> button available at the top of this Warranty &amp; Maintenance page (available on website).</p>
             <p>To submit a claim, provide the project name, handover date, details of the defect and its location. Please attach photographs or videos of the reported issue wherever possible.</p>
-            <p>GroundCraft may contact the client for further information or arrange an inspection of the reported issue.</p>
+            <p>EdenPlay may contact the client for further information or arrange an inspection of the reported issue.</p>
           </section>
           <section className="terms-section">
             <h3>{warranty('warranty-7-heading').heading}</h3>
@@ -872,7 +872,7 @@ function App() {
     {settlementOpen && <div className="terms-modal settlement-modal" role="dialog" aria-modal="true" aria-label="Final Settlement and Maintenance Guide" onClick={() => setSettlementOpen(false)}>
       <article className="terms-document settlement-document" onClick={(event) => event.stopPropagation()}>
         <div className="terms-toolbar">
-          <span>{setting('company_name') || 'GroundCraft'}</span>
+          <span>{setting('company_name') || 'EdenPlay'}</span>
           <div>
             <button type="button" onClick={() => window.print()}>Print / Save PDF</button>
             <button type="button" className="terms-close" onClick={() => setSettlementOpen(false)} aria-label="Close Final Settlement and Maintenance Guide"><Icon name="close" size={20} /></button>
@@ -880,7 +880,7 @@ function App() {
         </div>
         <header className="terms-header">
           <div className="terms-letterhead">
-            <img src={setting('letterhead_logo_path') || '/groundcraft-logo.png'} alt={setting('company_name') || 'GroundCraft'} />
+            <img src="/edenplay-logo.jpeg" alt={setting('company_name') || 'EdenPlay'} />
             <address>
               <p>Address: {setting('address')}</p>
               <p>Phone: {setting('phone')}</p>
@@ -889,7 +889,7 @@ function App() {
             </address>
           </div>
           <div className="terms-brand">
-            <h2>{setting('company_name') || 'GroundCraft'}</h2>
+            <h2>{setting('company_name') || 'EdenPlay'}</h2>
             <p>{setting('letterhead_tagline') || 'Sports Infrastructure and Playground Solution'}</p>
           </div>
           <h3>FINAL SETTLEMENT &amp; MAINTENANCE GUIDE</h3>
@@ -899,7 +899,7 @@ function App() {
             <div><strong>Project Name</strong><span>________________________________</span></div>
             <div><strong>Project Location</strong><span>____________________________</span></div>
             <div><strong>Client / School</strong><span>________________________________</span></div>
-            <div><strong>Contractor</strong><span>GroundCraft</span></div>
+            <div><strong>Contractor</strong><span>EdenPlay</span></div>
             <div><strong>Original Contract Date</strong><span>____ / ____ / ______</span></div>
             <div><strong>Work Completion Date</strong><span>____ / ____ / ______</span></div>
           </div>
@@ -943,7 +943,7 @@ function App() {
               <li><strong>Routine Inspection:</strong> The client should periodically inspect flooring, markings, fencing, drainage and sports equipment to identify maintenance requirements.</li>
               <li><strong>Water &amp; Drainage:</strong> The client shall keep drainage channels clear and avoid water accumulation on the playing surface.</li>
               <li><strong>Structural Changes:</strong> No drilling, cutting, modification or additional construction shall be carried out without appropriate technical advice.</li>
-              <li><strong>Contractor Maintenance Support:</strong> GroundCraft may provide maintenance and repair services upon the client&apos;s request. Such services shall be separately quoted unless included in the original contract.</li>
+              <li><strong>Contractor Maintenance Support:</strong> EdenPlay may provide maintenance and repair services upon the client&apos;s request. Such services shall be separately quoted unless included in the original contract.</li>
               <li><strong>Warranty / Defect Liability:</strong> Defects arising from workmanship or materials supplied by the contractor shall be handled according to the warranty period and conditions in the original contract or a separate warranty certificate. Damage due to misuse, poor maintenance or external causes is excluded.</li>
               <li><strong>Maintenance Period:</strong> The agreed maintenance/warranty period shall be ______ months from the date of handover.</li>
               <li>Clients can submit warranty claims directly through the <strong>Submit Warranty Claim</strong> button available at the top of this Warranty &amp; Maintenance page (available on website).</li>
@@ -959,7 +959,7 @@ function App() {
             <h3>5. SIGNATURES</h3>
             <div className="settlement-signature-grid">
               <div><strong>FOR THE CLIENT / SCHOOL</strong><p>Name: _______________________________</p><p>Designation: __________________________</p><p>Signature &amp; Seal: ______________________</p><p>Date: ____ / ____ / ______</p></div>
-              <div><strong>FOR GROUNDCRAFT</strong><p>Authorised Signatory: __________________</p><p>Signature: ____________________________</p><p>Date: ____ / ____ / ______</p></div>
+              <div><strong>FOR EdenPlay</strong><p>Authorised Signatory: __________________</p><p>Signature: ____________________________</p><p>Date: ____ / ____ / ______</p></div>
               <div><strong>WITNESS 1</strong><p>Name: _______________________________</p><p>Signature: ____________________________</p></div>
               <div><strong>WITNESS 2</strong><p>Name: _______________________________</p><p>Signature: ____________________________</p></div>
             </div>

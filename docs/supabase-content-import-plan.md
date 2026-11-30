@@ -1,4 +1,4 @@
-# GroundCraft Supabase content import plan
+# EdenPlay Supabase content import plan
 
 The public catalogue currently has presentation data in `src/data/catalog.ts`. It must not be treated as confirmed database content or imported automatically.
 

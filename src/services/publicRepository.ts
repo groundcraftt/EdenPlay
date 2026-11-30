@@ -2,6 +2,22 @@ import type { Product, Project, Service } from '../data/catalog'
 import { products as localProducts, services as localServicePresentation } from '../data/catalog'
 import { requireSupabase, supabasePublishableKey, supabaseUrl } from './supabaseClient'
 
+const edenPlayBrandText = (value: unknown): unknown => {
+  if (typeof value === 'string') {
+    return value
+      .replace(/groundcraft\s*infra/gi, 'EdenPlay')
+      .replace(/groundcraft/gi, 'EdenPlay')
+      .replace(/GROUNDCRAFT\s+INFRA/gi, 'EdenPlay')
+      .replace(/GroundCraft(?:\s+Infra)?/g, 'EdenPlay')
+      .replace(/Groundcraft(?:\s+infra)?/g, 'EdenPlay')
+  }
+  if (Array.isArray(value)) return value.map(edenPlayBrandText)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, edenPlayBrandText(item)]))
+  }
+  return value
+}
+
 const imageUrl = (bucket: string, path: string) => {
   if (!path) return ''
   if (path.startsWith('http://') || path.startsWith('https://')) {
@@ -78,7 +94,16 @@ export const publicRepository = {
     const { data, error } = await requireSupabase().from('services').select('*').eq('is_active', true).order('sort_order')
     if (error) throw error
     if (!data?.length) return localServicePresentation
-    return data.map((row, index) => {
+    const catalogOrder = new Map(localServicePresentation.map((service, index) => [service.slug, index]))
+    const orderedRows = [...data].sort((first, second) => {
+      const firstOrder = catalogOrder.get(first.slug)
+      const secondOrder = catalogOrder.get(second.slug)
+      if (firstOrder !== undefined || secondOrder !== undefined) {
+        return (firstOrder ?? Number.MAX_SAFE_INTEGER) - (secondOrder ?? Number.MAX_SAFE_INTEGER)
+      }
+      return first.sort_order - second.sort_order
+    })
+    return orderedRows.map((row, index) => {
       const presentation = localServicePresentation.find((item) => item.slug === row.slug)
       return { slug: row.slug, number: String(index + 1).padStart(2, '0'), title: row.name, text: row.description, image: presentation?.image || '', category: presentation?.category || 'sports' }
     })
@@ -116,15 +141,15 @@ export const publicRepository = {
     }
     return projects
   },
-  async content(sectionKey: string) { const { data, error } = await requireSupabase().from('site_content').select('*').eq('section_key', sectionKey).maybeSingle(); if (error) throw error; return data ? { ...data, image_url: data.image_path ? imageUrl('website-images', data.image_path) : '' } : null },
+  async content(sectionKey: string) { const { data, error } = await requireSupabase().from('site_content').select('*').eq('section_key', sectionKey).maybeSingle(); if (error) throw error; return data ? edenPlayBrandText({ ...data, image_url: data.image_path ? imageUrl('website-images', data.image_path) : '' }) as typeof data : null },
   async contentSections(sectionKeys: string[]) {
     if (!sectionKeys.length) return []
     const { data, error } = await requireSupabase().from('site_content').select('*').in('section_key', sectionKeys)
     if (error) throw error
-    return (data ?? []).map((row) => ({
+    return (data ?? []).map((row) => edenPlayBrandText({
       ...row,
       image_url: row.image_path ? imageUrl('website-images', row.image_path) : '',
-    }))
+    }) as typeof row)
   },
   async homepageBanner() {
     const { data, error } = await requireSupabase().from('site_settings')
@@ -138,5 +163,5 @@ export const publicRepository = {
         : ''
     return path ? imageUrl('website-images', path) : null
   },
-  async settings() { const { data, error } = await requireSupabase().from('site_settings').select('setting_key, setting_value'); if (error) throw error; return Object.fromEntries((data ?? []).map((row) => { const value = typeof row.setting_value === 'string' ? row.setting_value : row.setting_value?.value || row.setting_value; return [row.setting_key, row.setting_key === 'letterhead_logo_path' && value ? imageUrl('website-images', String(value)) : value] })) },
+  async settings() { const { data, error } = await requireSupabase().from('site_settings').select('setting_key, setting_value'); if (error) throw error; const visibleBrandKeys = new Set(['company_name', 'footer_tagline', 'footer_copyright', 'social_follow_label', 'email', 'phone', 'address', 'website_url', 'letterhead_tagline', 'company_description', 'coverage']); return Object.fromEntries((data ?? []).map((row) => { const value = typeof row.setting_value === 'string' ? row.setting_value : row.setting_value?.value || row.setting_value; const resolvedValue = row.setting_key === 'letterhead_logo_path' ? '/edenplay-logo.jpeg' : value; return [row.setting_key, visibleBrandKeys.has(row.setting_key) ? edenPlayBrandText(resolvedValue) : resolvedValue] })) },
 }

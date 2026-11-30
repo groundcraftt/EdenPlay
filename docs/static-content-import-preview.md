@@ -1,4 +1,4 @@
-# GroundCraft static content import preview
+# EdenPlay static content import preview
 
 Generated from the current public website source in [src/data/catalog.ts](../src/data/catalog.ts) and [src/App.tsx](../src/App.tsx).
 

@@ -1,4 +1,4 @@
-# GroundCraft admin Supabase plan
+# EdenPlay admin Supabase plan
 
 Supabase is not configured in this project. The admin UI is therefore a protected
 frontend scaffold only; it does not authenticate, upload, save drafts, publish, or

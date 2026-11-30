@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { adminRepository, type AdminMetrics, type AdminSection, type ContentImage, type ProductRecord, type ProjectRecord, type ServiceRecord, type StaticCatalogPreview } from './services/adminRepository'
-import { requireSupabase } from './services/supabaseClient'
 import WhoWeAreAdmin from './WhoWeAreAdmin'
 import WebsiteContentAdmin from './WebsiteContentAdmin'
 import './Admin.css'
@@ -20,7 +19,7 @@ function Icon({ name }: { name: 'grid' | 'folder' | 'box' | 'edit' | 'image' | '
   return <svg {...common}><path d="M5 12h13M13 6l6 6-6 6" /></svg>
 }
 
-function Login() { const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState(''); const [loading, setLoading] = useState(false); const submit = async (event: FormEvent) => { event.preventDefault(); setLoading(true); setError(''); try { await adminRepository.signIn(email, password); window.location.href = '/admin' } catch (err) { setError(err instanceof Error ? err.message : String(err)) } finally { setLoading(false) } }; return <main className="admin-login-page"><div className="admin-login-card"><a className="admin-brand" href="/">GroundCraft <span>ADMIN</span></a><div className="admin-login-icon"><Icon name="lock" /></div><p className="admin-kicker">Supabase workspace</p><h1>Admin sign in</h1><p className="admin-muted">Only authorised GroundCraft administrators can access this workspace.</p><form onSubmit={submit} className="admin-form"><label>Email<input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" /></label><label>Password<input type="password" required value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" /></label><button className="admin-primary" disabled={loading} type="submit">{loading ? 'Signing in…' : 'Sign in'} <Icon name="arrow" /></button></form>{error && <p className="admin-error" role="alert">{error}</p>}<p className="admin-demo-note">Authentication is handled by Supabase Auth. No local demo credentials are used.</p><a className="admin-back-link" href="/">← Back to public website</a></div></main> }
+function Login() { const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState(''); const [loading, setLoading] = useState(false); const submit = async (event: FormEvent) => { event.preventDefault(); setLoading(true); setError(''); try { await adminRepository.signIn(email, password); window.location.href = '/admin' } catch (err) { setError(err instanceof Error ? err.message : String(err)) } finally { setLoading(false) } }; return <main className="admin-login-page"><div className="admin-login-card"><a className="admin-brand" href="/">EdenPlay <span>ADMIN</span></a><div className="admin-login-icon"><Icon name="lock" /></div><p className="admin-kicker">Supabase workspace</p><h1>Admin sign in</h1><p className="admin-muted">Only authorised EdenPlay administrators can access this workspace.</p><form onSubmit={submit} className="admin-form"><label>Email<input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" /></label><label>Password<input type="password" required value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" /></label><button className="admin-primary" disabled={loading} type="submit">{loading ? 'Signing in…' : 'Sign in'} <Icon name="arrow" /></button></form>{error && <p className="admin-error" role="alert">{error}</p>}<p className="admin-demo-note">Authentication is handled by Supabase Auth. No local demo credentials are used.</p><a className="admin-back-link" href="/">← Back to public website</a></div></main> }
 function Notice({ message, error = false }: { message: string; error?: boolean }) { return <div className={error ? 'admin-error' : 'admin-notice'} role={error ? 'alert' : 'status'}>{message}</div> }
 function Heading({ title, children }: { title: string; children: ReactNode }) { return <div className="admin-page-heading"><div><p className="admin-kicker">Content management</p><h1>{title}</h1><p>{children}</p></div><span className="status-pill">Supabase connected</span></div> }
 function Empty({ label }: { label: string }) { return <div className="admin-empty"><strong>No {label} found</strong><span>Existing Supabase records will appear here after they are created.</span></div> }
@@ -53,10 +52,10 @@ function Overview({ setSection }: { setSection: (section: AdminSection) => void 
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null); const [error, setError] = useState('')
   useEffect(() => { adminRepository.metrics().then(setMetrics).catch((err) => setError(err.message)) }, [])
   const links: Array<[AdminSection, string, string, 'settings' | 'folder' | 'box' | 'edit' | 'image']> = [['services', 'Manage services', 'Edit active services and descriptions.', 'settings'], ['projects', 'Manage projects', 'Create records and manage galleries.', 'folder'], ['products', 'Manage products', 'Update catalogue content and images.', 'box'], ['website-content', 'Website Content', 'Edit public headings and descriptions.', 'edit'], ['site-settings', 'Site Settings', 'Manage company and contact details.', 'settings'], ['gallery', 'Website Gallery', 'Review stored website images.', 'image']]
-  return <><Heading title="Workspace overview">Manage GroundCraft content from one secure workspace.</Heading>{error && <Notice message={error} error />}{!metrics && !error && <p className="admin-muted">Loading metrics…</p>}{metrics && <div className="metrics-grid">{[['Total Projects', metrics.projects, 'folder'], ['Total Products', metrics.products, 'box'], ['Project Images', metrics.projectImages, 'image'], ['Product Images', metrics.productImages, 'image']].map(([label, value, icon]) => <div className="metric-card" key={label as string}><div className="metric-icon"><Icon name={icon as 'folder' | 'box' | 'image'} /></div><span>{label}</span><strong>{value}</strong><small>Live Supabase data</small></div>)}</div>}<CatalogImport /><div className="quick-links"><div className="admin-panel-heading"><p className="admin-kicker">Quick management</p><h2>Choose a workspace</h2></div><div className="quick-link-grid">{links.map(([id, label, text, icon]) => <button key={id} onClick={() => setSection(id)}><Icon name={icon} /><strong>{label}</strong><span>{text}</span></button>)}</div></div></>
+  return <><Heading title="Workspace overview">Manage EdenPlay content from one secure workspace.</Heading>{error && <Notice message={error} error />}{!metrics && !error && <p className="admin-muted">Loading metrics…</p>}{metrics && <div className="metrics-grid">{[['Total Projects', metrics.projects, 'folder'], ['Total Products', metrics.products, 'box'], ['Project Images', metrics.projectImages, 'image'], ['Product Images', metrics.productImages, 'image']].map(([label, value, icon]) => <div className="metric-card" key={label as string}><div className="metric-icon"><Icon name={icon as 'folder' | 'box' | 'image'} /></div><span>{label}</span><strong>{value}</strong><small>Live Supabase data</small></div>)}</div>}<CatalogImport /><div className="quick-links"><div className="admin-panel-heading"><p className="admin-kicker">Quick management</p><h2>Choose a workspace</h2></div><div className="quick-link-grid">{links.map(([id, label, text, icon]) => <button key={id} onClick={() => setSection(id)}><Icon name={icon} /><strong>{label}</strong><span>{text}</span></button>)}</div></div></>
 }
 
-function Services() { const [items, setItems] = useState<ServiceRecord[]>([]); const [editing, setEditing] = useState<Partial<ServiceRecord> | null>(null); const [loading, setLoading] = useState(true); const [message, setMessage] = useState(''); const [error, setError] = useState(''); const load = () => { setLoading(true); setError(''); return adminRepository.listServices().then(setItems).catch((err) => setError(err.message)).finally(() => setLoading(false)) }; useEffect(() => { load() }, []); const save = async (event: FormEvent) => { event.preventDefault(); if (!editing) return; try { await adminRepository.saveService({ ...editing, name: editing.name || '' }); setMessage('Service saved successfully.'); setEditing(null); await load() } catch (err) { setError(err instanceof Error ? err.message : String(err)) } }; const remove = async (id: string) => { if (!confirm('Delete this service? Projects using it may be affected.')) return; try { await adminRepository.deleteService(id); setMessage('Service deleted.'); await load() } catch (err) { setError(err instanceof Error ? err.message : String(err)) } }; return <><Heading title="Our Services">Manage active services shown across GroundCraft.</Heading>{message && <Notice message={message} />}{error && <Notice message={error} error />}<button className="admin-primary" onClick={() => setEditing({ name: '', description: '', sort_order: items.length, is_active: true })}>+ Add new</button>{editing && <form className="editor-panel" onSubmit={save}><label>Name<input required value={editing.name || ''} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></label><label>Description<textarea rows={4} value={editing.description || ''} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></label><div className="form-row"><label>Sort order<input type="number" value={editing.sort_order ?? 0} onChange={(e) => setEditing({ ...editing, sort_order: Number(e.target.value) })} /></label><label className="checkbox-label"><input type="checkbox" checked={Boolean(editing.is_active)} onChange={(e) => setEditing({ ...editing, is_active: e.target.checked })} /> Active</label></div><FormActions label="Save service" onCancel={() => setEditing(null)} /></form>}<div className="admin-table">{loading ? <p className="admin-muted">Loading services…</p> : items.length ? items.map((item) => <div className="admin-row" key={item.id}><div><strong>{item.name}</strong><span>{item.description || 'No description'} · {item.is_active ? 'Active' : 'Inactive'}</span></div><Actions onEdit={() => setEditing(item)} onDelete={() => remove(item.id)} /></div>) : <Empty label="services" />}</div></> }
+function Services() { const [items, setItems] = useState<ServiceRecord[]>([]); const [editing, setEditing] = useState<Partial<ServiceRecord> | null>(null); const [loading, setLoading] = useState(true); const [message, setMessage] = useState(''); const [error, setError] = useState(''); const load = () => { setLoading(true); setError(''); return adminRepository.listServices().then(setItems).catch((err) => setError(err.message)).finally(() => setLoading(false)) }; useEffect(() => { load() }, []); const save = async (event: FormEvent) => { event.preventDefault(); if (!editing) return; try { await adminRepository.saveService({ ...editing, name: editing.name || '' }); setMessage('Service saved successfully.'); setEditing(null); await load() } catch (err) { setError(err instanceof Error ? err.message : String(err)) } }; const remove = async (id: string) => { if (!confirm('Delete this service? Projects using it may be affected.')) return; try { await adminRepository.deleteService(id); setMessage('Service deleted.'); await load() } catch (err) { setError(err instanceof Error ? err.message : String(err)) } }; return <><Heading title="Our Services">Manage active services shown across EdenPlay.</Heading>{message && <Notice message={message} />}{error && <Notice message={error} error />}<button className="admin-primary" onClick={() => setEditing({ name: '', description: '', sort_order: items.length, is_active: true })}>+ Add new</button>{editing && <form className="editor-panel" onSubmit={save}><label>Name<input required value={editing.name || ''} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></label><label>Description<textarea rows={4} value={editing.description || ''} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></label><div className="form-row"><label>Sort order<input type="number" value={editing.sort_order ?? 0} onChange={(e) => setEditing({ ...editing, sort_order: Number(e.target.value) })} /></label><label className="checkbox-label"><input type="checkbox" checked={Boolean(editing.is_active)} onChange={(e) => setEditing({ ...editing, is_active: e.target.checked })} /> Active</label></div><FormActions label="Save service" onCancel={() => setEditing(null)} /></form>}<div className="admin-table">{loading ? <p className="admin-muted">Loading services…</p> : items.length ? items.map((item) => <div className="admin-row" key={item.id}><div><strong>{item.name}</strong><span>{item.description || 'No description'} · {item.is_active ? 'Active' : 'Inactive'}</span></div><Actions onEdit={() => setEditing(item)} onDelete={() => remove(item.id)} /></div>) : <Empty label="services" />}</div></> }
 
 function Projects() {
   const [items, setItems] = useState<ProjectRecord[]>([])
@@ -263,7 +262,7 @@ function HomepageBanner() {
           <div className="homepage-banner-preview">
             <img src={activeBanner?.public_url || fallbackImage} alt="Current homepage banner" onError={(event) => { event.currentTarget.src = fallbackImage }} />
           </div>
-          <small>{activeBanner?.path || 'Using public/image/Groundcraft-banner.png fallback'}</small>
+          <small>{activeBanner?.path || 'Using the existing homepage banner fallback'}</small>
         </div>
         <div className="homepage-banner-controls">
           <input
@@ -306,14 +305,14 @@ function SiteSettings() {
   const [settings, setSettings] = useState<Array<{ id: string; setting_key: string; setting_value: unknown }>>([])
   const [editing, setEditing] = useState<{ id?: string; setting_key: string; setting_value: string } | null>(null)
   const [letterhead, setLetterhead] = useState({
-    company_name: 'GroundCraft',
+    company_name: 'EdenPlay',
     letterhead_tagline: 'Sports Infrastructure and Playground Solution',
     address: '',
     phone: '',
     email: '',
     website_url: '',
   })
-  const [letterheadLogo, setLetterheadLogo] = useState('/groundcraft-logo.png')
+  const [letterheadLogo, setLetterheadLogo] = useState('/edenplay-logo.jpeg')
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -336,18 +335,14 @@ function SiteSettings() {
         return typeof value === 'string' ? value : typeof value === 'object' && value && 'value' in value ? String((value as { value?: unknown }).value ?? '') : ''
       }
       setLetterhead({
-        company_name: valueForLoad('company_name') || 'GroundCraft',
+        company_name: valueForLoad('company_name') || 'EdenPlay',
         letterhead_tagline: valueForLoad('letterhead_tagline') || 'Sports Infrastructure and Playground Solution',
         address: valueForLoad('address'),
         phone: valueForLoad('phone'),
         email: valueForLoad('email'),
         website_url: valueForLoad('website_url'),
       })
-      const storedLogoPath = valueForLoad('letterhead_logo_path')
-      const storedLogoUrl = storedLogoPath && storedLogoPath.startsWith('letterhead/')
-        ? requireSupabase().storage.from('website-images').getPublicUrl(storedLogoPath).data.publicUrl
-        : storedLogoPath || '/groundcraft-logo.png'
-      setLetterheadLogo(storedLogoUrl)
+      setLetterheadLogo('/edenplay-logo.jpeg')
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : String(loadError))
     } finally {
@@ -409,12 +404,12 @@ function SiteSettings() {
   }
 
   const removeLetterheadLogo = async () => {
-    if (!confirm('Remove the uploaded company logo and restore the existing GroundCraft logo?')) return
+    if (!confirm('Remove the uploaded company logo and restore the existing EdenPlay logo?')) return
     setError('')
     setMessage('')
     try {
       await adminRepository.removeLetterheadLogo()
-      setLetterheadLogo('/groundcraft-logo.png')
+      setLetterheadLogo('/edenplay-logo.jpeg')
       setMessage('Company logo removed. Existing logo restored.')
       await load()
     } catch (removeError) {
@@ -433,14 +428,14 @@ function SiteSettings() {
       <p className="admin-kicker">Company Letterhead Settings</p>
       <h2>Terms &amp; Conditions letterhead</h2>
       <div className="letterhead-admin-preview">
-        <img src={letterheadLogo} alt={letterhead.company_name || 'GroundCraft'} />
+        <img src={letterheadLogo} alt={letterhead.company_name || 'EdenPlay'} />
         <div>
-          <strong>{letterhead.company_name || 'GroundCraft'}</strong>
+          <strong>{letterhead.company_name || 'EdenPlay'}</strong>
           <span>{letterhead.letterhead_tagline}</span>
         </div>
       </div>
       <label>Company logo<input type="file" accept="image/*" onChange={(event) => void uploadLetterheadLogo(event.target.files?.[0])} /></label>
-      {letterheadLogo !== '/groundcraft-logo.png' && <button type="button" className="admin-secondary" onClick={() => void removeLetterheadLogo()}>Remove uploaded logo</button>}
+      {letterheadLogo !== '/edenplay-logo.jpeg' && <button type="button" className="admin-secondary" onClick={() => void removeLetterheadLogo()}>Remove uploaded logo</button>}
       <form onSubmit={saveLetterhead}>
         <label>Company name<input value={letterhead.company_name} onChange={(event) => setLetterhead({ ...letterhead, company_name: event.target.value })} /></label>
         <label>Tagline<input value={letterhead.letterhead_tagline} onChange={(event) => setLetterhead({ ...letterhead, letterhead_tagline: event.target.value })} /></label>
@@ -491,7 +486,7 @@ function Dashboard() {
 
   return <div className="admin-shell">
     <aside className="admin-sidebar">
-      <a href="/" className="admin-brand">GroundCraft <span>ADMIN</span></a>
+      <a href="/" className="admin-brand">EdenPlay <span>ADMIN</span></a>
       <div className="admin-demo-badge">SUPABASE</div>
       <nav>{nav.map(([id, label, icon]) => <button className={section === id ? 'is-active' : ''} key={id} onClick={() => setSection(id)}><Icon name={icon} />{label}</button>)}</nav>
       <div className="admin-sidebar-footer">
@@ -500,7 +495,7 @@ function Dashboard() {
       </div>
     </aside>
     <main className="admin-main">
-      <header className="admin-topbar"><div><span>GroundCraft Admin</span><small>Protected content workspace</small></div><span className="admin-environment">Supabase connected</span></header>
+      <header className="admin-topbar"><div><span>EdenPlay Admin</span><small>Protected content workspace</small></div><span className="admin-environment">Supabase connected</span></header>
       <div className="admin-content">
         {section === 'overview' && <Overview setSection={setSection} />}
         {section === 'services' && <Services />}

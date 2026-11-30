@@ -4,7 +4,7 @@
 do $$
 begin
   if to_regclass('public.site_content') is null then
-    raise exception 'Required table public.site_content does not exist. Apply the GroundCraft schema migration first.';
+    raise exception 'Required table public.site_content does not exist. Apply the EdenPlay schema migration first.';
   end if;
 end;
 $$;

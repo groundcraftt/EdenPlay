@@ -1,4 +1,4 @@
--- GroundCraft Supabase schema
+-- EdenPlay Supabase schema
 -- Apply manually in Supabase SQL Editor. This migration intentionally creates no users.
 
 create extension if not exists pgcrypto;

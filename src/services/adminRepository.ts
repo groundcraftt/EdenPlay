@@ -344,7 +344,7 @@ export const adminRepository = {
     if (existing.error) throw existing.error
     const oldValue = existing.data?.setting_value
     const oldPath = typeof oldValue === 'string' ? oldValue : (oldValue as { value?: string } | null)?.value
-    const saved = await client.from('site_settings').upsert({ setting_key: 'letterhead_logo_path', setting_value: '/groundcraft-logo.png' }, { onConflict: 'setting_key' })
+    const saved = await client.from('site_settings').upsert({ setting_key: 'letterhead_logo_path', setting_value: '/edenplay-logo.jpeg' }, { onConflict: 'setting_key' })
     if (saved.error) throw saved.error
     if (oldPath && oldPath.startsWith('letterhead/')) await client.storage.from('website-images').remove([oldPath])
   },
