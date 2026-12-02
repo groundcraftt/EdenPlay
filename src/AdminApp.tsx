@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { adminRepository, type AdminMetrics, type AdminSection, type ContentImage, type ProductRecord, type ProjectRecord, type ServiceRecord, type StaticCatalogPreview } from './services/adminRepository'
+import { adminRepository, type AdminMetrics, type AdminSection, type ProductRecord, type ProjectRecord, type ServiceRecord, type StaticCatalogPreview } from './services/adminRepository'
+import { companyLetterheadDefaults, siteSettingsDefaults } from './data/websiteContent'
 import WhoWeAreAdmin from './WhoWeAreAdmin'
 import WebsiteContentAdmin from './WebsiteContentAdmin'
 import './Admin.css'
@@ -21,6 +22,30 @@ function Icon({ name }: { name: 'grid' | 'folder' | 'box' | 'edit' | 'image' | '
 
 function Login() { const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState(''); const [loading, setLoading] = useState(false); const submit = async (event: FormEvent) => { event.preventDefault(); setLoading(true); setError(''); try { await adminRepository.signIn(email, password); window.location.href = '/admin' } catch (err) { setError(err instanceof Error ? err.message : String(err)) } finally { setLoading(false) } }; return <main className="admin-login-page"><div className="admin-login-card"><a className="admin-brand" href="/">EdenPlay <span>ADMIN</span></a><div className="admin-login-icon"><Icon name="lock" /></div><p className="admin-kicker">Supabase workspace</p><h1>Admin sign in</h1><p className="admin-muted">Only authorised EdenPlay administrators can access this workspace.</p><form onSubmit={submit} className="admin-form"><label>Email<input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" /></label><label>Password<input type="password" required value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" /></label><button className="admin-primary" disabled={loading} type="submit">{loading ? 'Signing in…' : 'Sign in'} <Icon name="arrow" /></button></form>{error && <p className="admin-error" role="alert">{error}</p>}<p className="admin-demo-note">Authentication is handled by Supabase Auth. No local demo credentials are used.</p><a className="admin-back-link" href="/">← Back to public website</a></div></main> }
 function Notice({ message, error = false }: { message: string; error?: boolean }) { return <div className={error ? 'admin-error' : 'admin-notice'} role={error ? 'alert' : 'status'}>{message}</div> }
+type SiteSettingRecord = { id: string; setting_key: string; setting_value: unknown }
+function settingIdentity(key: string) {
+  const normalized = key.trim().toLowerCase()
+  return normalized === 'corr_add' || normalized === 'corr. add' ? 'Corr. Add' : key
+}
+function mergeSettings(current: SiteSettingRecord[], saved: SiteSettingRecord[]) {
+  const savedKeys = new Set(saved.map((setting) => settingIdentity(setting.setting_key)))
+  return [...current.filter((setting) => !savedKeys.has(settingIdentity(setting.setting_key))), ...saved]
+    .sort((a, b) => a.setting_key.localeCompare(b.setting_key))
+}
+function errorMessage(error: unknown) {
+  if (error && typeof error === 'object') {
+    const value = error as { message?: unknown; details?: unknown; hint?: unknown }
+    const parts = [value.message, value.details, value.hint]
+      .filter((part): part is string => typeof part === 'string' && Boolean(part.trim()))
+    if (parts.length) return parts.join(' — ')
+    try {
+      return JSON.stringify(error) || 'Unable to serialize error details.'
+    } catch {
+      return 'Unable to serialize error details.'
+    }
+  }
+  return String(error)
+}
 function Heading({ title, children }: { title: string; children: ReactNode }) { return <div className="admin-page-heading"><div><p className="admin-kicker">Content management</p><h1>{title}</h1><p>{children}</p></div><span className="status-pill">Supabase connected</span></div> }
 function Empty({ label }: { label: string }) { return <div className="admin-empty"><strong>No {label} found</strong><span>Existing Supabase records will appear here after they are created.</span></div> }
 function Actions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) { return <div className="row-actions"><button type="button" onClick={onEdit}>Edit</button><button type="button" onClick={onDelete}>Delete</button></div> }
@@ -162,9 +187,6 @@ function Projects() {
 
 function Products() { const [items, setItems] = useState<ProductRecord[]>([]); const [editing, setEditing] = useState<Partial<ProductRecord> | null>(null); const [pendingFile, setPendingFile] = useState<File>(); const [loading, setLoading] = useState(true); const [message, setMessage] = useState(''); const [error, setError] = useState(''); const load = () => { setLoading(true); setError(''); return adminRepository.listProducts().then(setItems).catch((err) => setError(err.message)).finally(() => setLoading(false)) }; useEffect(() => { load() }, []); const save = async (event: FormEvent) => { event.preventDefault(); if (!editing) return; try { const saved = await adminRepository.saveProduct({ name: editing.name || '', category: editing.category || '', description: editing.description || '', specifications: editing.specifications || {}, is_published: Boolean(editing.is_published), ...(editing.id ? { id: editing.id } : {}) }); if (pendingFile) await adminRepository.uploadProductImage(saved.id, pendingFile); setMessage('Product saved successfully.'); setPendingFile(undefined); setEditing(null); await load() } catch (err) { setError(err instanceof Error ? err.message : String(err)) } }; const remove = async (id: string) => { if (!confirm('Delete this product and its images?')) return; try { await adminRepository.deleteProduct(id); setMessage('Product deleted.'); await load() } catch (err) { setError(err instanceof Error ? err.message : String(err)) } }; const upload = async (id: string, file?: File) => { if (!file) return; try { await adminRepository.uploadProductImage(id, file); setMessage('Product image uploaded.'); await load() } catch (err) { setError(err instanceof Error ? err.message : String(err)) } }; const removeImage = async (image: any) => { if (!confirm('Delete this image from Storage and the database?')) return; try { await adminRepository.deleteProductImage(image); setMessage('Product image deleted.'); await load() } catch (err) { setError(err instanceof Error ? err.message : String(err)) } }; return <><Heading title="Products">Manage product records, categories, specifications and publication status.</Heading>{message && <Notice message={message} />}{error && <Notice message={error} error />}<button className="admin-primary" onClick={() => { setPendingFile(undefined); setEditing({ name: '', category: '', description: '', specifications: {}, is_published: false }) }}>+ Add new</button>{editing && <form className="editor-panel" onSubmit={save}><div className="form-row"><label>Name<input required value={editing.name || ''} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></label><label>Category<input required value={editing.category || ''} onChange={(e) => setEditing({ ...editing, category: e.target.value })} /></label></div><label>Description<textarea rows={4} value={editing.description || ''} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></label><label>Specifications (JSON)<textarea rows={3} value={JSON.stringify(editing.specifications || {}, null, 2)} onChange={(e) => { try { setEditing({ ...editing, specifications: JSON.parse(e.target.value) }) } catch { /* wait for valid JSON */ } }} /></label><label className="checkbox-label"><input type="checkbox" checked={Boolean(editing.is_published)} onChange={(e) => setEditing({ ...editing, is_published: e.target.checked })} /> Published</label><label>First image<input type="file" accept="image/*" onChange={(e) => setPendingFile(e.target.files?.[0])} /></label><FormActions label="Save product" onCancel={() => setEditing(null)} /></form>}<div className="admin-table">{loading ? <p className="admin-muted">Loading products…</p> : items.length ? items.map((item) => <div className="admin-row" key={item.id}><div><strong>{item.name}</strong><span>{item.category} · {item.is_published ? 'Published' : 'Draft'} · {item.product_images?.length || 0} images</span><label className="admin-upload">Upload image<input type="file" accept="image/*" onChange={(e) => upload(item.id, e.target.files?.[0])} /></label>{item.product_images?.length ? <ImageList images={item.product_images} onDelete={removeImage} /> : null}</div><Actions onEdit={() => setEditing(item)} onDelete={() => remove(item.id)} /></div>) : <Empty label="products" />}</div></> }
 
-function About() { const [content, setContent] = useState<{ id?: string; heading: string; body: string }>({ heading: '', body: '' }); const [images, setImages] = useState<ContentImage[]>([]); const [editing, setEditing] = useState(false); const [loading, setLoading] = useState(true); const [message, setMessage] = useState(''); const [error, setError] = useState(''); const load = () => { setLoading(true); return Promise.all([adminRepository.getContent('intro'), adminRepository.listContentImages('intro')]).then(([row, imageRows]) => { if (row) setContent({ id: row.id, heading: row.heading || '', body: row.body || '' }); setImages(imageRows) }).catch((err) => setError(err.message)).finally(() => setLoading(false)) }; useEffect(() => { load() }, []); const save = async (e: FormEvent) => { e.preventDefault(); try { await adminRepository.saveContent({ section_key: 'intro', ...content }); setMessage('Intro content saved successfully.'); setEditing(false); await load() } catch (err) { setError(err instanceof Error ? err.message : String(err)) } }; const upload = async (file?: File) => { if (!file) return; try { await adminRepository.uploadContentImage('intro', file); setMessage('Intro image uploaded.'); await load() } catch (err) { setError(err instanceof Error ? err.message : String(err)) } }; const remove = async (image: ContentImage) => { if (!confirm('Delete this Intro image from Storage?')) return; try { await adminRepository.deleteContentImage(image); setMessage('Intro image deleted.'); await load() } catch (err) { setError(err instanceof Error ? err.message : String(err)) } }; const removeContent = async () => { if (!content.id || !confirm('Delete this Intro content record?')) return; try { await adminRepository.deleteContent(content.id); setContent({ heading: '', body: '' }); setMessage('Intro content deleted.'); await load() } catch (err) { setError(err instanceof Error ? err.message : String(err)) } }; return <><Heading title="Intro">Load and edit the introduction content and its picture gallery.</Heading>{message && <Notice message={message} />}{error && <Notice message={error} error />}{loading ? <p className="admin-muted">Loading Intro…</p> : <>{content.id ? <div className="admin-record-card"><div><strong>{content.heading || 'Untitled introduction'}</strong><span>{content.body || 'No introduction body saved.'}</span></div><Actions onEdit={() => setEditing(true)} onDelete={removeContent} /></div> : <Empty label="Intro content" />}{!editing && <button className="admin-primary" onClick={() => setEditing(true)}>{content.id ? 'Edit content' : '+ Add new'}</button>}{editing && <form className="editor-panel" onSubmit={save}><label>Introduction heading<input value={content.heading} onChange={(e) => setContent({ ...content, heading: e.target.value })} /></label><label>Introduction<textarea rows={8} value={content.body} onChange={(e) => setContent({ ...content, body: e.target.value })} /></label><label>Add picture<input type="file" accept="image/*" onChange={(e) => upload(e.target.files?.[0])} /></label><FormActions label="Save content" onCancel={() => setEditing(false)} /></form>}<div className="gallery-admin-grid">{images.length ? images.map((image) => <div className="gallery-admin-card" key={image.id}><img src={image.public_url} alt={image.alt_text} /><div><strong>{image.alt_text || 'Intro image'}</strong><button type="button" onClick={() => remove(image)}>Delete image</button></div></div>) : <Empty label="Intro images" />}</div></>}</> }
-
-void About
 
 function HomepageBanner() {
   const fileInput = useRef<HTMLInputElement>(null)
@@ -302,17 +324,29 @@ function HomepageBanner() {
 }
 
 function SiteSettings() {
-  const [settings, setSettings] = useState<Array<{ id: string; setting_key: string; setting_value: unknown }>>([])
+  const [settings, setSettings] = useState<SiteSettingRecord[]>([])
   const [editing, setEditing] = useState<{ id?: string; setting_key: string; setting_value: string } | null>(null)
-  const [letterhead, setLetterhead] = useState({
-    company_name: 'EdenPlay',
-    letterhead_tagline: 'Sports Infrastructure and Playground Solution',
-    address: '',
-    phone: '',
-    email: '',
-    website_url: '',
+  const [siteContact, setSiteContact] = useState({
+    company_name: siteSettingsDefaults.company_name,
+    company_description: siteSettingsDefaults.company_description,
+    coverage: siteSettingsDefaults.coverage,
+    address: siteSettingsDefaults.address,
+    corr_add: siteSettingsDefaults.corr_add,
+    phone: siteSettingsDefaults.phone,
+    whatsapp: siteSettingsDefaults.whatsapp,
+    email: siteSettingsDefaults.email,
+    website_url: siteSettingsDefaults.website_url,
   })
-  const [letterheadLogo, setLetterheadLogo] = useState('/edenplay-logo.jpeg')
+  const [letterhead, setLetterhead] = useState({
+    company_name: companyLetterheadDefaults.company_name,
+    letterhead_tagline: companyLetterheadDefaults.letterhead_tagline,
+    address: companyLetterheadDefaults.address,
+    corr_add: companyLetterheadDefaults.corr_add,
+    phone: companyLetterheadDefaults.phone,
+    email: companyLetterheadDefaults.email,
+    website_url: companyLetterheadDefaults.website_url,
+  })
+  const [letterheadLogo, setLetterheadLogo] = useState(companyLetterheadDefaults.letterhead_logo_path)
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -327,24 +361,40 @@ function SiteSettings() {
           ? `Imported ${inserted} missing site settings. Existing settings were preserved.`
           : 'Site setting defaults are already present. Existing settings were preserved.')
       }
-      const loaded = await adminRepository.getSettings() as typeof settings
+      const [loaded, letterheadValues] = await Promise.all([
+        adminRepository.getSettings() as Promise<typeof settings>,
+        adminRepository.getLetterheadSettings(),
+      ])
       setSettings(loaded)
       const valueForLoad = (key: string) => {
         const row = loaded.find((item) => item.setting_key === key)
+          ?? (key === 'corr_add' ? loaded.find((item) => item.setting_key.toLowerCase() === 'corr. add') : undefined)
         const value = row?.setting_value
         return typeof value === 'string' ? value : typeof value === 'object' && value && 'value' in value ? String((value as { value?: unknown }).value ?? '') : ''
       }
-      setLetterhead({
-        company_name: valueForLoad('company_name') || 'EdenPlay',
-        letterhead_tagline: valueForLoad('letterhead_tagline') || 'Sports Infrastructure and Playground Solution',
+      setSiteContact({
+        company_name: valueForLoad('company_name'),
+        company_description: valueForLoad('company_description'),
+        coverage: valueForLoad('coverage'),
         address: valueForLoad('address'),
+        corr_add: valueForLoad('corr_add'),
         phone: valueForLoad('phone'),
+        whatsapp: valueForLoad('whatsapp'),
         email: valueForLoad('email'),
         website_url: valueForLoad('website_url'),
       })
-      setLetterheadLogo('/edenplay-logo.jpeg')
+      setLetterhead({
+        company_name: letterheadValues.company_name || companyLetterheadDefaults.company_name,
+        letterhead_tagline: letterheadValues.letterhead_tagline || companyLetterheadDefaults.letterhead_tagline,
+        address: letterheadValues.address,
+        corr_add: letterheadValues.corr_add,
+        phone: letterheadValues.phone,
+        email: letterheadValues.email,
+        website_url: letterheadValues.website_url,
+      })
+      setLetterheadLogo(letterheadValues.letterhead_logo_path || companyLetterheadDefaults.letterhead_logo_path)
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : String(loadError))
+      setError(errorMessage(loadError))
     } finally {
       setLoading(false)
     }
@@ -355,24 +405,28 @@ function SiteSettings() {
   const save = async (event: FormEvent) => {
     event.preventDefault()
     if (!editing) return
+    setError('')
+    setMessage('')
     try {
-      await adminRepository.saveSetting(editing.setting_key, editing.setting_value)
+      const saved = await adminRepository.saveSetting(editing.setting_key, editing.setting_value)
+      setSettings((current) => mergeSettings(current, [saved]))
       setMessage('Site setting saved.')
       setEditing(null)
-      await load()
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : String(saveError))
+      setError(errorMessage(saveError))
     }
   }
 
   const remove = async (id: string) => {
     if (!confirm('Delete this site setting?')) return
+    setError('')
+    setMessage('')
     try {
       await adminRepository.deleteSetting(id)
+      setSettings((current) => current.filter((setting) => setting.id !== id))
       setMessage('Site setting deleted.')
-      await load()
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : String(deleteError))
+      setError(errorMessage(deleteError))
     }
   }
 
@@ -381,11 +435,23 @@ function SiteSettings() {
     setError('')
     setMessage('')
     try {
-      await Promise.all(Object.entries(letterhead).map(([key, value]) => adminRepository.saveSetting(key, value)))
+      await adminRepository.saveLetterheadSettings({ ...letterhead })
       setMessage('Company letterhead settings saved.')
-      await load()
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : String(saveError))
+      setError(errorMessage(saveError))
+    }
+  }
+
+  const saveSiteContact = async (event: FormEvent) => {
+    event.preventDefault()
+    setError('')
+    setMessage('')
+    try {
+      const saved = await adminRepository.saveSiteContactSettings(siteContact)
+      setSettings((current) => mergeSettings(current, saved))
+      setMessage('Site contact settings saved.')
+    } catch (saveError) {
+      setError(errorMessage(saveError))
     }
   }
 
@@ -397,9 +463,8 @@ function SiteSettings() {
       const result = await adminRepository.uploadLetterheadLogo(file)
       setLetterheadLogo(result.public_url)
       setMessage('Company logo uploaded.')
-      await load()
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : String(uploadError))
+      setError(errorMessage(uploadError))
     }
   }
 
@@ -411,9 +476,8 @@ function SiteSettings() {
       await adminRepository.removeLetterheadLogo()
       setLetterheadLogo('/edenplay-logo.jpeg')
       setMessage('Company logo removed. Existing logo restored.')
-      await load()
     } catch (removeError) {
-      setError(removeError instanceof Error ? removeError.message : String(removeError))
+      setError(errorMessage(removeError))
     }
   }
 
@@ -425,10 +489,35 @@ function SiteSettings() {
     {message && <Notice message={message} />}
     {error && <Notice message={error} error />}
     <section className="editor-panel">
+      <p className="admin-kicker">Public Website Contact Details</p>
+      <h2>Site Settings</h2>
+      <form onSubmit={saveSiteContact}>
+        <label>Company name<input value={siteContact.company_name} onChange={(event) => setSiteContact({ ...siteContact, company_name: event.target.value })} /></label>
+        <div className="form-row">
+          <label>Company description<input value={siteContact.company_description} onChange={(event) => setSiteContact({ ...siteContact, company_description: event.target.value })} /></label>
+          <label>Coverage<input value={siteContact.coverage} onChange={(event) => setSiteContact({ ...siteContact, coverage: event.target.value })} /></label>
+        </div>
+        <label>Address<textarea rows={3} value={siteContact.address} onChange={(event) => setSiteContact({ ...siteContact, address: event.target.value })} /></label>
+        <label>Corr. Add<textarea rows={2} value={siteContact.corr_add} onChange={(event) => setSiteContact({ ...siteContact, corr_add: event.target.value })} /></label>
+        <div className="form-row">
+          <label>Phone number<input value={siteContact.phone} onChange={(event) => setSiteContact({ ...siteContact, phone: event.target.value })} /></label>
+          <label>WhatsApp number<input value={siteContact.whatsapp} onChange={(event) => setSiteContact({ ...siteContact, whatsapp: event.target.value })} /></label>
+        </div>
+        <div className="form-row">
+          <label>Email address<input type="email" value={siteContact.email} onChange={(event) => setSiteContact({ ...siteContact, email: event.target.value })} /></label>
+          <label>Website URL<input type="url" placeholder="https://" value={siteContact.website_url} onChange={(event) => setSiteContact({ ...siteContact, website_url: event.target.value })} /></label>
+        </div>
+        <button className="admin-primary" type="submit">Save Site Settings</button>
+      </form>
+    </section>
+    <section className="editor-panel">
       <p className="admin-kicker">Company Letterhead Settings</p>
       <h2>Terms &amp; Conditions letterhead</h2>
       <div className="letterhead-admin-preview">
-        <img src={letterheadLogo} alt={letterhead.company_name || 'EdenPlay'} />
+        <img src={letterheadLogo} alt="" onError={(event) => {
+          if (event.currentTarget.src.endsWith('/edenplay-logo.jpeg')) event.currentTarget.hidden = true
+          else setLetterheadLogo('/edenplay-logo.jpeg')
+        }} />
         <div>
           <strong>{letterhead.company_name || 'EdenPlay'}</strong>
           <span>{letterhead.letterhead_tagline}</span>
@@ -440,6 +529,7 @@ function SiteSettings() {
         <label>Company name<input value={letterhead.company_name} onChange={(event) => setLetterhead({ ...letterhead, company_name: event.target.value })} /></label>
         <label>Tagline<input value={letterhead.letterhead_tagline} onChange={(event) => setLetterhead({ ...letterhead, letterhead_tagline: event.target.value })} /></label>
         <label>Address<textarea rows={3} value={letterhead.address} onChange={(event) => setLetterhead({ ...letterhead, address: event.target.value })} /></label>
+        <label>Corr. Add<textarea rows={2} value={letterhead.corr_add} onChange={(event) => setLetterhead({ ...letterhead, corr_add: event.target.value })} /></label>
         <div className="form-row">
           <label>Phone number<input value={letterhead.phone} onChange={(event) => setLetterhead({ ...letterhead, phone: event.target.value })} /></label>
           <label>Email address<input type="email" value={letterhead.email} onChange={(event) => setLetterhead({ ...letterhead, email: event.target.value })} /></label>

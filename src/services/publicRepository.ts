@@ -175,5 +175,38 @@ export const publicRepository = {
         : ''
     return path ? imageUrl('website-images', path) : null
   },
-  async settings() { const { data, error } = await requireSupabase().from('site_settings').select('setting_key, setting_value'); if (error) throw error; const visibleBrandKeys = new Set(['company_name', 'footer_tagline', 'footer_copyright', 'social_follow_label', 'email', 'phone', 'address', 'website_url', 'letterhead_tagline', 'company_description', 'coverage']); return Object.fromEntries((data ?? []).map((row) => { const value = typeof row.setting_value === 'string' ? row.setting_value : row.setting_value?.value || row.setting_value; const resolvedValue = row.setting_key === 'letterhead_logo_path' ? '/edenplay-logo.jpeg' : value; return [row.setting_key, visibleBrandKeys.has(row.setting_key) ? edenPlayBrandText(resolvedValue) : resolvedValue] })) },
+  async settings(): Promise<Record<string, unknown>> {
+    const { data, error } = await requireSupabase().from('site_settings').select('setting_key, setting_value')
+    if (error) throw error
+    const values: Record<string, unknown> = {}
+    for (const row of data ?? []) {
+      if (row.setting_key === 'letterhead_tagline' || row.setting_key === 'letterhead_logo_path') continue
+      const value = typeof row.setting_value === 'string'
+        ? row.setting_value
+        : row.setting_value && typeof row.setting_value === 'object' && 'value' in row.setting_value
+          ? row.setting_value.value
+          : row.setting_value
+      const normalizedKey = row.setting_key.trim().toLowerCase() === 'corr. add' || row.setting_key.trim().toLowerCase() === 'corr_add'
+        ? 'corr_add'
+        : row.setting_key
+      if (normalizedKey === 'corr_add' && normalizedKey in values && row.setting_key !== 'Corr. Add') continue
+      values[normalizedKey] = edenPlayBrandText(value)
+    }
+    return values
+  },
+  async letterheadSettings(): Promise<Record<string, string>> {
+    const { data, error } = await requireSupabase().from('company_letterhead_settings').select('setting_key, setting_value')
+    if (error) throw error
+    return Object.fromEntries((data ?? []).map((row) => {
+      const value = typeof row.setting_value === 'string'
+        ? row.setting_value
+        : row.setting_value && typeof row.setting_value === 'object' && 'value' in row.setting_value && typeof row.setting_value.value === 'string'
+          ? row.setting_value.value
+          : ''
+      const resolvedValue = row.setting_key === 'letterhead_logo_path'
+        ? value ? imageUrl('website-images', value) : '/edenplay-logo.jpeg'
+        : value
+      return [row.setting_key, edenPlayBrandText(resolvedValue) as string]
+    }))
+  },
 }

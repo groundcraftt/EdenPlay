@@ -42,13 +42,14 @@ export const sportsServices: Service[] = [
   { slug: 'badminton-courts', number: '04', title: 'Badminton Courts', text: 'Indoor and outdoor badminton facilities.', image: image('photo-1626224583764-f87db24ac4ea'), category: 'sports' },
   { slug: 'volleyball-courts', number: '05', title: 'Volleyball Courts', text: 'Indoor, outdoor and beach volleyball courts.', image: image('photo-1612872087720-bb876e2e67d1'), category: 'sports' },
   { slug: 'athletics-running-tracks', number: '06', title: 'Athletics & Running Tracks', text: 'Running tracks, jogging tracks and athletics facilities.', image: image('photo-1552674605-db6ffd4facb5'), category: 'sports' },
-  { slug: 'rugby-grounds', number: '07', title: 'Rugby Grounds', text: 'Rugby fields, mini rugby grounds, goalposts and playing surfaces.', image: image('photo-1518609878373-06d740f60d8b'), category: 'sports' },
+  { slug: 'rugby-grounds', number: '07', title: 'Rugby Grounds', text: 'Rugby fields, mini rugby grounds, goalposts and playing surfaces.', image: image('photo-1571394299833-5d8e724d25e8'), category: 'sports' },
+  { slug: 'pickleball', number: '08', title: 'Pickleball', text: 'Professional pickleball court design, construction and installation for schools, clubs and recreational spaces.', image: image('photo-1687102618656-907b757ad5d9'), category: 'sports' },
 ]
 
 export const learningServices: Service[] = [
-  { slug: 'kids-playgrounds', number: '08', title: 'Kids Playgrounds', text: 'Swings, slides, seesaws, climbing frames and complete outdoor play areas.', image: '/images/kids-playground-equipment.png', category: 'learning' },
-  { slug: 'kids-classroom-construction', number: '09', title: 'Kids Classroom Construction', text: 'Preschool and kindergarten classroom construction, interiors and child-friendly learning spaces.', image: image('photo-1503676260728-1c00da094a0b'), category: 'learning' },
-  { slug: 'school-furniture-play-equipment', number: '10', title: 'School Furniture & Play Equipment', text: "Children's desks, chairs, storage units, educational toys, Montessori equipment and learning materials.", image: image('photo-1588072432836-e10032774350'), category: 'learning' },
+  { slug: 'kids-playgrounds', number: '09', title: 'Kids Playgrounds', text: 'Swings, slides, seesaws, climbing frames and complete outdoor play areas.', image: '/images/kids-playground-equipment.png', category: 'learning' },
+  { slug: 'kids-classroom-construction', number: '10', title: 'Kids Classroom Construction', text: 'Preschool and kindergarten classroom construction, interiors and child-friendly learning spaces.', image: image('photo-1503676260728-1c00da094a0b'), category: 'learning' },
+  { slug: 'school-furniture-play-equipment', number: '11', title: 'School Furniture & Play Equipment', text: "Children's desks, chairs, storage units, educational toys, Montessori equipment and learning materials.", image: image('photo-1588072432836-e10032774350'), category: 'learning' },
 ]
 
 export const services = [...sportsServices, ...learningServices]

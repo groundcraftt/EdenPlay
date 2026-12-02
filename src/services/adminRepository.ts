@@ -1,22 +1,28 @@
 import type { User } from '@supabase/supabase-js'
 import { products as staticProducts, sampleProjects as staticProjects, services as staticServices } from '../data/catalog'
-import { siteSettingsDefaults, websiteContentDefaults } from '../data/websiteContent'
+import { companyLetterheadDefaults, siteSettingsDefaults, websiteContentDefaults } from '../data/websiteContent'
 import { requireSupabase } from './supabaseClient'
 
-export type AdminSection = 'overview' | 'services' | 'projects' | 'products' | 'about' | 'who-we-are' | 'website-content' | 'site-settings' | 'homepage-banner' | 'gallery'
+export type AdminSection = 'overview' | 'services' | 'projects' | 'products' | 'who-we-are' | 'website-content' | 'site-settings' | 'homepage-banner' | 'gallery'
 export type AdminMetrics = { projects: number; products: number; projectImages: number; productImages: number }
 export type ProjectImage = { id: string; project_id: string; storage_path: string; caption: string; alt_text: string; sort_order: number; created_at: string; public_url?: string }
 export type ProductImage = { id: string; product_id: string; storage_path: string; caption: string; alt_text: string; sort_order: number; public_url?: string }
 export type ProjectRecord = { id: string; service_id: string; title: string; slug: string; description: string; location: string; cover_image_path: string | null; is_published: boolean; sort_order: number; created_at: string; updated_at: string; project_images?: ProjectImage[] }
 export type ProductRecord = { id: string; name: string; slug: string; category: string; description: string; specifications: Record<string, unknown>; is_published: boolean; created_at: string; updated_at: string; product_images?: ProductImage[] }
 export type ServiceRecord = { id: string; name: string; slug: string; description: string; sort_order: number; is_active: boolean }
-export type ContentImage = { id: string; section_key: string; storage_path: string; alt_text: string; sort_order: number; created_at: string; public_url?: string }
 export type StaticCatalogPreview = { services: { total: number; toImport: string[]; skipped: string[] }; products: { total: number; toImport: string[]; skipped: string[] }; projects: { total: number; toImport: string[]; skipped: string[] } }
 
 const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 const HOMEPAGE_BANNER_SETTING_KEY = 'homepage_banner_path'
 const WEBSITE_IMAGES_BUCKET = 'website-images'
 const MAX_HOMEPAGE_BANNER_SIZE = 10 * 1024 * 1024
+const SITE_CORR_ADD_KEY = 'Corr. Add'
+
+function siteSettingKey(key: string) {
+  return key.trim().toLowerCase() === 'corr. add' || key.trim().toLowerCase() === 'corr_add'
+    ? SITE_CORR_ADD_KEY
+    : key
+}
 
 function settingString(value: unknown) {
   if (typeof value === 'string') return value
@@ -51,9 +57,21 @@ async function assertAdmin(user: User | null) {
 }
 
 function formatSupabaseError(error: unknown, prefix: string) {
-  const value = error as { message?: string; code?: string; status?: number }
-  const details = [value.message || String(error), value.code && `code ${value.code}`, value.status && `status ${value.status}`].filter(Boolean).join(' — ')
-  return new Error(`${prefix}: ${details}`)
+  const value = error && typeof error === 'object'
+    ? error as { message?: unknown; details?: unknown; hint?: unknown; code?: unknown; status?: unknown }
+    : { message: error }
+  const parts = [value.message, value.details, value.hint]
+    .filter((part): part is string => typeof part === 'string' && Boolean(part.trim()))
+  if (!parts.length) {
+    try {
+      parts.push(JSON.stringify(error) || 'Unable to serialize database error details.')
+    } catch {
+      parts.push('Unable to serialize database error details.')
+    }
+  }
+  if (value.code) parts.push(`code ${String(value.code)}`)
+  if (value.status) parts.push(`status ${String(value.status)}`)
+  return new Error(`${prefix}: ${parts.join(' — ')}`)
 }
 
 async function addImages<T extends { id: string }>(rows: T[], table: 'project_images' | 'product_images', foreignKey: 'project_id' | 'product_id') {
@@ -222,8 +240,6 @@ export const adminRepository = {
   async deleteProduct(id: string) { const { error } = await requireSupabase().from('products').delete().eq('id', id); if (error) throw error },
   async uploadProductImage(productId: string, file: File) { return uploadImage('product-images', 'product_images', 'product_id', productId, file) },
   async deleteProductImage(image: ProductImage) { await deleteImage('product-images', 'product_images', image) },
-  async getContent(sectionKey: string) { const { data, error } = await requireSupabase().from('site_content').select('*').eq('section_key', sectionKey).maybeSingle(); if (error) throw error; return data },
-  async saveContent(input: { section_key: string; heading: string; body: string; image_path?: string | null }) { const { data, error } = await requireSupabase().from('site_content').upsert(input, { onConflict: 'section_key' }).select().single(); if (error) throw error; return data },
   async importWebsiteContentDefaults() {
     const rows = websiteContentDefaults.map(({ section_key, heading, body }) => ({ section_key, heading, body }))
     const { data, error } = await requireSupabase().from('site_content').upsert(rows, { onConflict: 'section_key', ignoreDuplicates: true }).select('section_key')
@@ -241,21 +257,53 @@ export const adminRepository = {
     if (error) throw error
     return data
   },
-  async deleteContent(id: string) { const { error } = await requireSupabase().from('site_content').delete().eq('id', id); if (error) throw error },
-  async uploadContentImage(sectionKey: string, file: File) {
-    const path = `content/${sectionKey}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '-')}`
-    const client = requireSupabase()
-    const uploaded = await client.storage.from('website-images').upload(path, file, { upsert: false, contentType: file.type })
-    if (uploaded.error) throw uploaded.error
-    const { data, error } = await client.from('site_content').upsert({ section_key: sectionKey, image_path: path }, { onConflict: 'section_key' }).select().single()
-    if (error) { await client.storage.from('website-images').remove([path]); throw error }
-    const image = await client.from('site_content_images').insert({ section_key: sectionKey, storage_path: path, alt_text: file.name }).select().single()
-    if (image.error) { await client.storage.from('website-images').remove([path]); throw image.error }
-    return { ...data, image: { ...image.data, public_url: publicUrl('website-images', path) } }
+  async getSettings() {
+    const { data, error } = await requireSupabase().from('site_settings').select('*').order('setting_key')
+    if (error) throw formatSupabaseError(error, 'Unable to load site settings')
+    const rows = data ?? []
+    const corrRows = rows.filter((row) => siteSettingKey(row.setting_key) === SITE_CORR_ADD_KEY)
+    if (corrRows.length > 1) {
+      const preferred = corrRows.find((row) => row.setting_key === SITE_CORR_ADD_KEY) ?? corrRows[0]
+      return [...rows.filter((row) => siteSettingKey(row.setting_key) !== SITE_CORR_ADD_KEY), preferred]
+        .sort((a, b) => a.setting_key.localeCompare(b.setting_key))
+    }
+    return rows
   },
-  async listContentImages(sectionKey: string): Promise<ContentImage[]> { const { data, error } = await requireSupabase().from('site_content_images').select('*').eq('section_key', sectionKey).order('sort_order').order('created_at'); if (error) throw error; return (data ?? []).map((image) => ({ ...image, public_url: publicUrl('website-images', image.storage_path) })) },
-  async deleteContentImage(image: ContentImage) { const client = requireSupabase(); const removed = await client.storage.from('website-images').remove([image.storage_path]); if (removed.error) throw removed.error; const { error } = await client.from('site_content_images').delete().eq('id', image.id); if (error) throw error },
-  async getSettings() { const { data, error } = await requireSupabase().from('site_settings').select('*').order('setting_key'); if (error) throw error; return data ?? [] },
+  async getLetterheadSettings() {
+    const { data, error } = await requireSupabase().from('company_letterhead_settings').select('setting_key, setting_value')
+    if (error) throw formatSupabaseError(error, 'Unable to load company letterhead settings')
+    const values = { ...companyLetterheadDefaults }
+    for (const row of data ?? []) {
+      const value = settingString(row.setting_value)
+      if (row.setting_key === 'letterhead_logo_path') {
+        values.letterhead_logo_path = value && value !== '/edenplay-logo.jpeg'
+          ? publicUrl(WEBSITE_IMAGES_BUCKET, value)
+          : companyLetterheadDefaults.letterhead_logo_path
+      } else {
+        values[row.setting_key] = value
+      }
+    }
+    return values
+  },
+  async saveSiteContactSettings(values: Record<string, string>) {
+    const rows = Object.entries(values).map(([setting_key, setting_value]) => ({
+      setting_key: siteSettingKey(setting_key),
+      setting_value,
+    }))
+    const { data, error } = await requireSupabase().from('site_settings')
+      .upsert(rows, { onConflict: 'setting_key' }).select('*')
+    if (error) throw formatSupabaseError(error, 'Unable to save site contact settings')
+    if (!data || data.length !== rows.length) throw new Error('Supabase did not confirm all site contact settings were saved.')
+    return data
+  },
+  async saveLetterheadSettings(values: Record<string, string>) {
+    const rows = Object.entries(values).map(([setting_key, setting_value]) => ({ setting_key, setting_value }))
+    const { data, error } = await requireSupabase().from('company_letterhead_settings')
+      .upsert(rows, { onConflict: 'setting_key' }).select('*')
+    if (error) throw formatSupabaseError(error, 'Unable to save company letterhead settings')
+    if (!data || data.length !== rows.length) throw new Error('Supabase did not confirm all company letterhead settings were saved.')
+    return data
+  },
   async checkHomepageBannerBucket() {
     const { error } = await requireSupabase().storage.from(WEBSITE_IMAGES_BUCKET).list('homepage', { limit: 1 })
     if (error) throw formatSupabaseError(error, 'Unable to access the existing website-images bucket')
@@ -318,20 +366,26 @@ export const adminRepository = {
     if (error) throw formatSupabaseError(error, 'Unable to discard the uploaded homepage banner')
   },
   async importSiteSettingsDefaults() {
-    const rows = Object.entries(siteSettingsDefaults).map(([setting_key, setting_value]) => ({ setting_key, setting_value }))
+    const rows = Object.entries(siteSettingsDefaults).map(([setting_key, setting_value]) => ({ setting_key: siteSettingKey(setting_key), setting_value }))
     const { data, error } = await requireSupabase().from('site_settings').upsert(rows, { onConflict: 'setting_key', ignoreDuplicates: true }).select('setting_key')
-    if (error) throw error
+    if (error) throw formatSupabaseError(error, 'Unable to import site settings defaults')
     return data?.length ?? 0
   },
-  async saveSetting(settingKey: string, settingValue: unknown) { const { error } = await requireSupabase().from('site_settings').upsert({ setting_key: settingKey, setting_value: settingValue }, { onConflict: 'setting_key' }); if (error) throw error },
+  async saveSetting(settingKey: string, settingValue: unknown) {
+    const { data, error } = await requireSupabase().from('site_settings')
+      .upsert({ setting_key: siteSettingKey(settingKey), setting_value: settingValue }, { onConflict: 'setting_key' })
+      .select('*').single()
+    if (error) throw formatSupabaseError(error, 'Unable to save site setting')
+    return data
+  },
   async uploadLetterheadLogo(file: File) {
     const path = `letterhead/logo-${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '-')}`
     const client = requireSupabase()
     const uploaded = await client.storage.from('website-images').upload(path, file, { upsert: false, contentType: file.type })
     if (uploaded.error) throw uploaded.error
-    const existing = await client.from('site_settings').select('setting_value').eq('setting_key', 'letterhead_logo_path').maybeSingle()
+    const existing = await client.from('company_letterhead_settings').select('setting_value').eq('setting_key', 'letterhead_logo_path').maybeSingle()
     if (existing.error) { await client.storage.from('website-images').remove([path]); throw existing.error }
-    const saved = await client.from('site_settings').upsert({ setting_key: 'letterhead_logo_path', setting_value: path }, { onConflict: 'setting_key' })
+    const saved = await client.from('company_letterhead_settings').upsert({ setting_key: 'letterhead_logo_path', setting_value: path }, { onConflict: 'setting_key' })
     if (saved.error) { await client.storage.from('website-images').remove([path]); throw saved.error }
     const oldValue = existing.data?.setting_value
     const oldPath = typeof oldValue === 'string' ? oldValue : (oldValue as { value?: string } | null)?.value
@@ -340,15 +394,18 @@ export const adminRepository = {
   },
   async removeLetterheadLogo() {
     const client = requireSupabase()
-    const existing = await client.from('site_settings').select('setting_value').eq('setting_key', 'letterhead_logo_path').maybeSingle()
+    const existing = await client.from('company_letterhead_settings').select('setting_value').eq('setting_key', 'letterhead_logo_path').maybeSingle()
     if (existing.error) throw existing.error
     const oldValue = existing.data?.setting_value
     const oldPath = typeof oldValue === 'string' ? oldValue : (oldValue as { value?: string } | null)?.value
-    const saved = await client.from('site_settings').upsert({ setting_key: 'letterhead_logo_path', setting_value: '/edenplay-logo.jpeg' }, { onConflict: 'setting_key' })
+    const saved = await client.from('company_letterhead_settings').upsert({ setting_key: 'letterhead_logo_path', setting_value: '/edenplay-logo.jpeg' }, { onConflict: 'setting_key' })
     if (saved.error) throw saved.error
     if (oldPath && oldPath.startsWith('letterhead/')) await client.storage.from('website-images').remove([oldPath])
   },
-  async deleteSetting(id: string) { const { error } = await requireSupabase().from('site_settings').delete().eq('id', id); if (error) throw error },
+  async deleteSetting(id: string) {
+    const { error } = await requireSupabase().from('site_settings').delete().eq('id', id)
+    if (error) throw formatSupabaseError(error, 'Unable to delete site setting')
+  },
 }
 
 async function uploadImage(bucket: string, table: 'project_images' | 'product_images', foreignKey: 'project_id' | 'product_id', parentId: string, file: File) {

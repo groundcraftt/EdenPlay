@@ -70,11 +70,10 @@ export const websiteContentDefaults: WebsiteContentSeed[] = [
 
 export const siteSettingsDefaults: Record<string, string> = {
   company_name: 'EdenPlay',
-  letterhead_tagline: 'Sports Infrastructure and Playground Solution',
-  letterhead_logo_path: '/edenplay-logo.jpeg',
   company_description: 'Bihar-based sports and recreational infrastructure company',
   coverage: 'Pan India',
   address: 'Business address to be provided',
+  corr_add: '',
   phone: 'Contact number to be provided',
   whatsapp: 'Contact number to be provided',
   email: 'Business email to be provided',
@@ -87,6 +86,17 @@ export const siteSettingsDefaults: Record<string, string> = {
   footer_copyright: '© {year} EdenPlay',
   social_follow_label: 'Follow EdenPlay',
   social_links_note: 'Official social links will be added when provided.',
+}
+
+export const companyLetterheadDefaults: Record<string, string> = {
+  company_name: 'EdenPlay',
+  letterhead_tagline: 'Sports Infrastructure and Playground Solution',
+  address: '',
+  corr_add: '',
+  phone: '',
+  email: '',
+  website_url: '',
+  letterhead_logo_path: '/edenplay-logo.jpeg',
 }
 
 export const contentHeadingEmphasis: Record<string, string> = {

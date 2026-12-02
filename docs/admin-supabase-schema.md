@@ -15,6 +15,7 @@ delete data.
 - `product_images`: product id, storage path, public URL, alt text, caption, sort order
 - `site_content`: keyed website section content with draft and published values
 - `site_settings`: keyed contact, social and general website settings
+- `company_letterhead_settings`: keyed company letterhead settings, stored independently from public site settings
 
 ## Security requirements
 

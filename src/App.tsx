@@ -5,7 +5,7 @@ import { projectRepository } from './services/projectRepository'
 import { productRepository } from './services/productRepository'
 import { publicRepository } from './services/publicRepository'
 import { whoWeAreRepository, type WhoWeAreMember, type WhoWeArePublicContent } from './services/whoWeAreRepository'
-import { contentHeadingEmphasis, siteSettingsDefaults, websiteContentDefaults } from './data/websiteContent'
+import { companyLetterheadDefaults, contentHeadingEmphasis, siteSettingsDefaults, websiteContentDefaults } from './data/websiteContent'
 import './App.css'
 
 type IconName = 'arrow' | 'menu' | 'close' | 'pin' | 'spark' | 'check' | 'instagram' | 'linkedin' | 'facebook' | 'youtube' | 'team' | 'contract' | 'support' | 'warranty' | 'performance' | 'solutions' | 'whatsapp'
@@ -40,17 +40,96 @@ const defaultWebsiteContent = Object.fromEntries(websiteContentDefaults.map(({ s
 ])) as Record<string, PublicContentRow>
 
 function Logo({ companyName }: { companyName: string }) {
-  return <a className="logo" href="#top" aria-label={`${companyName} home`}><img src="/edenplay-logo.jpeg" alt="" /><span>{companyName}</span></a>
+  return <a className="logo" href="#top" aria-label={`${companyName} home`}><img src="/edenplay-logo.jpeg" alt="" /></a>
+}
+
+function waitForImage(image: HTMLImageElement) {
+  if (image.complete) {
+    return image.naturalWidth > 0
+      ? Promise.resolve()
+      : Promise.reject(new Error('The company logo could not be loaded.'))
+  }
+
+  return new Promise<void>((resolve, reject) => {
+    const finish = () => {
+      image.removeEventListener('load', finish)
+      image.removeEventListener('error', finish)
+      if (image.naturalWidth > 0) resolve()
+      else reject(new Error('The company logo could not be loaded.'))
+    }
+    image.addEventListener('load', finish, { once: true })
+    image.addEventListener('error', finish, { once: true })
+  })
+}
+
+async function printLetterhead(documentElement: HTMLElement | null) {
+  if (!documentElement) throw new Error('The letterhead document is missing.')
+  const logo = documentElement.querySelector<HTMLImageElement>('.terms-letterhead img')
+  if (!logo) throw new Error('The company logo is missing from this letterhead.')
+
+  await document.fonts.ready
+  await Promise.all(Array.from(documentElement.querySelectorAll('img')).map(async (image) => {
+    try {
+      await waitForImage(image)
+    } catch (error) {
+      if (image !== logo) throw error
+      logo.src = '/edenplay-logo.jpeg'
+      await waitForImage(logo)
+    }
+  }))
+
+  const previewWidth = documentElement.getBoundingClientRect().width
+  const originalWidth = documentElement.style.width
+  const originalMaxWidth = documentElement.style.maxWidth
+  const originalMarginInline = documentElement.style.marginInline
+  documentElement.style.width = `${previewWidth}px`
+  documentElement.style.maxWidth = 'none'
+  documentElement.style.marginInline = 'auto'
+  try {
+    window.print()
+  } finally {
+    documentElement.style.width = originalWidth
+    documentElement.style.maxWidth = originalMaxWidth
+    documentElement.style.marginInline = originalMarginInline
+  }
+}
+
+function requestLetterheadPrint(documentElement: HTMLElement | null) {
+  void printLetterhead(documentElement).catch((error: unknown) => {
+    console.error('Unable to print letterhead:', error)
+  })
+}
+
+function requestAgreementPrint(documentElement: HTMLElement | null) {
+  if (!documentElement?.matches('.agreement-document') || documentElement.querySelectorAll('.agreement-page').length !== 7) {
+    console.error('Unable to print the construction agreement: its 7-page document is missing.')
+    return
+  }
+
+  document.body.classList.add('printing-agreement')
+  try {
+    window.print()
+  } finally {
+    document.body.classList.remove('printing-agreement')
+  }
+}
+
+function handleLetterheadLogoError(image: HTMLImageElement) {
+  if (image.src.endsWith('/edenplay-logo.jpeg')) {
+    image.hidden = true
+    return
+  }
+  image.src = '/edenplay-logo.jpeg'
 }
 
 function SocialLink({ href, label, icon }: { href: string; label: string; icon: 'instagram' | 'facebook' | 'linkedin' | 'youtube' }) {
   const destination = href.trim()
+  if (!destination || destination === '#') return null
   return <a
-    href={destination || '#'}
-    onClick={destination ? undefined : (event) => event.preventDefault()}
-    aria-label={destination ? `EdenPlay on ${label}` : `${label} URL to be provided`}
-    target={destination ? '_blank' : undefined}
-    rel={destination ? 'noreferrer' : undefined}
+    href={destination}
+    aria-label={`EdenPlay on ${label}`}
+    target="_blank"
+    rel="noreferrer"
   ><Icon name={icon} size={17} /></a>
 }
 
@@ -250,6 +329,7 @@ function App() {
   const [serviceItems, setServiceItems] = useState<Service[]>(catalogServices)
   const [websiteContent, setWebsiteContent] = useState(defaultWebsiteContent)
   const [siteSettings, setSiteSettings] = useState(siteSettingsDefaults)
+  const [letterheadSettings, setLetterheadSettings] = useState(companyLetterheadDefaults)
   const [homepageBannerUrl, setHomepageBannerUrl] = useState('/image/Groundcraft-banner.png')
   const [whoWeAreContent, setWhoWeAreContent] = useState<WhoWeArePublicContent | null>(null)
   const [whoWeAreLoading, setWhoWeAreLoading] = useState(true)
@@ -425,6 +505,11 @@ function App() {
       .catch((error) => console.error('Unable to load site settings; retaining source settings.', error))
   }, [])
   useEffect(() => {
+    publicRepository.letterheadSettings()
+      .then((values) => setLetterheadSettings((current) => ({ ...current, ...values })))
+      .catch((error) => console.error('Unable to load company letterhead settings; retaining letterhead defaults.', error))
+  }, [])
+  useEffect(() => {
     let cancelled = false
     publicRepository.homepageBanner()
       .then((url) => {
@@ -487,6 +572,7 @@ function App() {
     return <>{heading.slice(0, -emphasis.length)}<em>{emphasis}</em></>
   }
   const setting = (key: string) => siteSettings[key] ?? siteSettingsDefaults[key] ?? ''
+  const letterheadSetting = (key: string) => letterheadSettings[key] ?? companyLetterheadDefaults[key] ?? ''
   const warranty = (key: string) => warrantyDocument[key] || { heading: '', body: '' }
   const phoneAndWhatsapp = [...new Set([setting('phone'), setting('whatsapp')].filter(Boolean))].join(' · ')
   const whatsappNumberRaw = setting('whatsapp').replace(/[^\d+]/g, '')
@@ -509,6 +595,10 @@ function App() {
     if (!gmailWindow) window.location.href = mailtoUrl
     setWarrantyClaimMessage('Email draft opened. Please attach photographs/videos and press Send. Your claim has not been submitted automatically.')
   }
+  const renderAgreementPolicies = (start: number, end: number) => termsSections.slice(start, end).map((section) => <section className="terms-section" key={section.title}>
+    <h3>{section.title}</h3>
+    <ol>{section.items.map((item) => <li key={item}>{item}</li>)}</ol>
+  </section>)
 
   return <div id="top">
     <header className="site-header"><div className="container header-inner">
@@ -534,11 +624,11 @@ function App() {
           </div>
         </details>
         <details className="explore-menu" ref={exploreMenuRef}>
-          <summary>Explore More <Icon name="arrow" size={14} /></summary>
+          <summary>More <Icon name="arrow" size={14} /></summary>
           <div className="explore-dropdown">
             <a href="#terms" onClick={(event) => { event.preventDefault(); setTermsOpen(true); closeMenu() }}>Terms &amp; Conditions</a>
             <a href="#warranty-maintenance" onClick={(event) => { event.preventDefault(); setWarrantyOpen(true); closeMenu() }}>Warranty &amp; Maintenance</a>
-            <a href="#agreement" onClick={(event) => { event.preventDefault(); setAgreementOpen(true); closeMenu() }}>Agreement Rules</a>
+            <a href="#agreement" onClick={(event) => { event.preventDefault(); setAgreementOpen(true); closeMenu() }}>Agreement</a>
             <a href="#settlement-maintenance" onClick={(event) => { event.preventDefault(); setSettlementOpen(true); closeMenu() }}>Final Settlement &amp; Maintenance Guide</a>
           </div>
         </details>
@@ -630,8 +720,14 @@ function App() {
               <div><strong>Company</strong><span>{setting('company_name')}</span><small>{setting('company_description')}</small></div>
               <div><strong>Coverage</strong><span>{setting('coverage')}</span></div>
               <div><strong>Address</strong><span>{setting('address')}</span></div>
-              <div><strong>Phone &amp; WhatsApp</strong><span>{phoneAndWhatsapp}</span></div>
-              <div><strong>Email</strong><span>{hasConfiguredEmail ? <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(siteSettingsEmail)}`} target="_blank" rel="noopener noreferrer">{siteSettingsEmail}</a> : setting('email')}</span></div>
+              {setting('corr_add').trim() && <div><strong>Corr. Add</strong><span>{setting('corr_add')}</span></div>}
+              <div><strong>Phone &amp; WhatsApp</strong><span>{phoneAndWhatsapp.split(/([,;|/·])/g).map((part, index) => {
+                const digits = part.replace(/\D/g, '')
+                if (digits.length < 7) return part
+                const dialNumber = `${part.trim().startsWith('+') ? '+' : ''}${digits}`
+                return <a key={index} href={`tel:${dialNumber}`}>{part}</a>
+              })}</span></div>
+              <div><strong>Email</strong><span>{hasConfiguredEmail ? <a href={`mailto:${siteSettingsEmail}`}>{siteSettingsEmail}</a> : setting('email')}</span></div>
             </div>
             <div className="social-links">
               <strong>{setting('social_follow_label')}</strong>
@@ -650,25 +746,26 @@ function App() {
     {termsOpen && <div className="terms-modal" role="dialog" aria-modal="true" aria-label="Terms and Conditions" onClick={() => setTermsOpen(false)}>
       <article className="terms-document" onClick={(event) => event.stopPropagation()}>
         <div className="terms-toolbar">
-          <span>EdenPlay</span>
+          <span>{letterheadSetting('company_name') || 'EdenPlay'}</span>
           <div>
-            <button type="button" onClick={() => window.print()}>Print / Save PDF</button>
+            <button type="button" onClick={(event) => requestLetterheadPrint(event.currentTarget.closest('.terms-document'))}>Print / Save PDF</button>
             <button type="button" className="terms-close" onClick={() => setTermsOpen(false)} aria-label="Close Terms and Conditions"><Icon name="close" size={20} /></button>
           </div>
         </div>
         <header className="terms-header">
           <div className="terms-letterhead">
-            <img src="/edenplay-logo.jpeg" alt={setting('company_name') || 'EdenPlay'} />
+            <img src={letterheadSetting('letterhead_logo_path')} alt="" onError={(event) => handleLetterheadLogoError(event.currentTarget)} />
             <address>
-              <p>Address: {setting('address')}</p>
-              <p>Phone: {setting('phone')}</p>
-              <p>Email: {setting('email')}</p>
-              <p>Website: {setting('website_url') || 'Website address to be provided'}</p>
+              <p>Address: {letterheadSetting('address')}</p>
+              {letterheadSetting('corr_add').trim() && <p>Corr. Add: {letterheadSetting('corr_add')}</p>}
+              <p>Phone: {letterheadSetting('phone')}</p>
+              <p>Email: {letterheadSetting('email')}</p>
+              <p>Website: {letterheadSetting('website_url') || 'Website address to be provided'}</p>
             </address>
           </div>
           <div className="terms-brand">
-            <h2>{setting('company_name') || 'EdenPlay'}</h2>
-            <p>{setting('letterhead_tagline') || 'Sports Infrastructure and Playground Solution'}</p>
+            <h2>{letterheadSetting('company_name') || 'EdenPlay'}</h2>
+            <p>{letterheadSetting('letterhead_tagline') || 'Sports Infrastructure and Playground Solution'}</p>
           </div>
           <h3>TERMS &amp; CONDITIONS</h3>
         </header>
@@ -692,141 +789,151 @@ function App() {
     {agreementOpen && <div className="terms-modal agreement-modal" role="dialog" aria-modal="true" aria-label="Construction Work Agreement" onClick={() => setAgreementOpen(false)}>
       <article className="terms-document agreement-document" onClick={(event) => event.stopPropagation()}>
         <div className="terms-toolbar">
-          <span>{setting('company_name') || 'EdenPlay'}</span>
+          <span>{letterheadSetting('company_name') || 'EdenPlay'}</span>
           <div>
-            <button type="button" onClick={() => window.print()}>Print / Save PDF</button>
+            <button type="button" onClick={(event) => requestAgreementPrint(event.currentTarget.closest('.agreement-document'))}>Print</button>
             <button type="button" className="terms-close" onClick={() => setAgreementOpen(false)} aria-label="Close Agreement"><Icon name="close" size={20} /></button>
           </div>
         </div>
-        <header className="terms-header">
-          <div className="terms-letterhead">
-            <img src="/edenplay-logo.jpeg" alt={setting('company_name') || 'EdenPlay'} />
-            <address>
-              <p>Address: {setting('address')}</p>
-              <p>Phone: {setting('phone')}</p>
-              <p>Email: {setting('email')}</p>
-              <p>Website: {setting('website_url') || 'Website address to be provided'}</p>
-            </address>
+        <section className="agreement-page">
+          <div className="agreement-page-content">
+            <div className="agreement-stamp-area" aria-label="Blank area reserved for ₹500 stamp paper">
+              <span>₹500 STAMP PAPER</span>
+              <div />
+            </div>
+            <h1 className="agreement-title">CONSTRUCTION WORK AGREEMENT</h1>
+            <div className="agreement-meta"><div><strong>Agreement No.</strong><span>____________________________</span></div><div><strong>Date</strong><span>____ / ____ / ______</span></div></div>
+            <p className="agreement-intro">This Construction Work Agreement is made between the following two parties:</p>
+            <section className="agreement-section">
+              <h3>1. FIRST PARTY — CLIENT</h3>
+              <div className="agreement-fields">
+                <div><strong>Client / Institution Name</strong><span>______________________________________________</span></div>
+                <div><strong>Owner / Principal / Authorized Person</strong><span>________________________________</span></div>
+                <div><strong>Address</strong><span>______________________________________________________________</span></div>
+                <div><strong>Mobile Number</strong><span>__________________________</span></div>
+                <div><strong>Email</strong><span>__________________________</span></div>
+              </div>
+            </section>
+            <section className="agreement-section">
+              <h3>2. SECOND PARTY — CONTRACTOR</h3>
+              <div className="agreement-fields">
+                <div><strong>Business Name</strong><span>EdenPlay</span></div>
+                <div><strong>Owner / Authorized Representative</strong><span>____________________________________</span></div>
+                <div><strong>Business Address</strong><span>______________________________________________________</span></div>
+                <div><strong>Mobile Number</strong><span>__________________________</span></div>
+                <div><strong>Email</strong><span>__________________________</span></div>
+              </div>
+            </section>
           </div>
-          <div className="terms-brand">
-            <h2>{setting('company_name') || 'EdenPlay'}</h2>
-            <p>{setting('letterhead_tagline') || 'Sports Infrastructure and Playground Solution'}</p>
+        </section>
+
+        <section className="agreement-page">
+          <div className="agreement-page-content">
+            <section className="agreement-section">
+              <h3>3. PROJECT DETAILS</h3>
+              <div className="agreement-fields">
+                <div><strong>Project Name</strong><span>__________________________________________________________</span></div>
+                <div><strong>Project Location</strong><span>_____________________________________________________</span></div>
+                <div><strong>Type of Project</strong><span>______________________________________________________</span></div>
+                <div><strong>Total Area / Dimensions</strong><span>_______________________________________________</span></div>
+                <div><strong>Work Commencement Date</strong><span>__________________</span></div>
+                <div><strong>Expected Completion Date</strong><span>__________________</span></div>
+              </div>
+            </section>
+            <section className="agreement-section">
+              <h3>4. SCOPE OF WORK</h3>
+              <p>EdenPlay agrees to undertake the construction and development work as mutually approved by the client.</p>
+              <p>Work may include:</p>
+              <ol>
+                <li>Site preparation and ground development;</li>
+                <li>Civil construction and concrete flooring;</li>
+                <li>Sports court construction and surface preparation;</li>
+                <li>Sports flooring, painting and line marking;</li>
+                <li>Installation of sports equipment, where included in the quotation; and</li>
+                <li>Other agreed construction and infrastructure work.</li>
+              </ol>
+              <p>The exact scope, material specifications, quantities and measurements shall be mentioned in the approved quotation and Bill of Quantities (BOQ), attached to this agreement.</p>
+            </section>
+            <section className="agreement-section">
+              <h3>5. TOTAL PROJECT COST</h3>
+              <div className="agreement-cost">
+                <div><strong>Basic Contract Amount</strong><span>₹__________________</span></div>
+                <div><strong>GST</strong><span>₹__________________</span></div>
+                <div><strong>Other Approved Charges</strong><span>₹__________________</span></div>
+                <div className="agreement-total"><strong>TOTAL CONTRACT VALUE</strong><span>₹__________________</span></div>
+                <div><strong>Amount in Words</strong><span>_______________________________________________________</span></div>
+              </div>
+            </section>
           </div>
-          <h3>CONSTRUCTION WORK AGREEMENT</h3>
-        </header>
-        <div className="agreement-main">
-          <div className="agreement-meta"><div><strong>Agreement No.</strong><span>____________________________</span></div><div><strong>Date</strong><span>____ / ____ / ______</span></div></div>
-          <p className="agreement-intro">This Construction Work Agreement is made between the following two parties:</p>
+        </section>
 
-          <section className="agreement-section">
-            <h3>1. FIRST PARTY — CLIENT</h3>
-            <div className="agreement-fields">
-              <div><strong>Client / Institution Name</strong><span>______________________________________________</span></div>
-              <div><strong>Owner / Principal / Authorized Person</strong><span>________________________________</span></div>
-              <div><strong>Address</strong><span>______________________________________________________________</span></div>
-              <div><strong>Mobile Number</strong><span>__________________________</span></div>
-              <div><strong>Email</strong><span>__________________________</span></div>
-            </div>
-          </section>
+        <section className="agreement-page">
+          <div className="agreement-page-content">
+            <section className="agreement-section">
+              <h3>6. PAYMENT SCHEDULE</h3>
+              <p>The client agrees to release payments according to the following project milestones:</p>
+              <table className="agreement-table">
+                <thead><tr><th>Project milestone</th><th>Total payment due</th></tr></thead>
+                <tbody>
+                  <tr><td>At the time of agreement signing</td><td>30%</td></tr>
+                  <tr><td>Upon delivery of materials at the project site</td><td>50%</td></tr>
+                  <tr><td>Upon completion of approximately 50% of the work</td><td>80%</td></tr>
+                  <tr><td>Upon completion and final handover</td><td>100%</td></tr>
+                </tbody>
+              </table>
+              <p><strong>Payment clarification:</strong> Percentages are cumulative, not additional: 30% at signing; an additional 20% at material delivery (50% cumulative); an additional 30% at approximately 50% work completion (80% cumulative); and the remaining 20% at final completion and handover.</p>
+              <p>Payments shall be documented. Applicable GST shall be charged as specified in the quotation.</p>
+            </section>
+            <section className="agreement-section">
+              <h3>7. PROJECT APPROVAL</h3>
+              <p>Both parties confirm that they have reviewed and accepted the project scope, quotation, BOQ, payment schedule and attached policies.</p>
+            </section>
+            <section className="agreement-section agreement-signature-section">
+              <h3>8. SIGNATURES AND ACCEPTANCE</h3>
+              <p>By signing below, both parties confirm that they have read, understood and agreed to this Construction Work Agreement and its attached Terms &amp; Conditions and Policies.</p>
+              <div className="agreement-signature-grid">
+                <div><strong>FIRST PARTY — CLIENT</strong><p>Name: ______________________________</p><p>Designation: _________________________</p><p>Signature: ___________________________</p><p>Date: _______________________________</p></div>
+                <div><strong>SECOND PARTY — EdenPlay</strong><p>Authorized Person: ___________________</p><p>Designation: _________________________</p><p>Signature: ___________________________</p><p>Date: _______________________________</p></div>
+                <div><strong>WITNESS 1</strong><p>Name: ______________________________</p><p>Address: ____________________________</p><p>Signature: ___________________________</p></div>
+                <div><strong>WITNESS 2</strong><p>Name: ______________________________</p><p>Address: ____________________________</p><p>Signature: ___________________________</p></div>
+              </div>
+            </section>
+          </div>
+        </section>
 
-          <section className="agreement-section">
-            <h3>2. SECOND PARTY — CONTRACTOR</h3>
-            <div className="agreement-fields">
-              <div><strong>Business Name</strong><span>EdenPlay</span></div>
-              <div><strong>Owner / Authorized Representative</strong><span>____________________________________</span></div>
-              <div><strong>Business Address</strong><span>______________________________________________________</span></div>
-              <div><strong>Mobile Number</strong><span>__________________________</span></div>
-              <div><strong>Email</strong><span>__________________________</span></div>
-            </div>
-          </section>
+        <section className="agreement-page">
+          <div className="agreement-page-content">
+            <div className="agreement-part-divider"><strong>PART 2</strong><span>Terms, Conditions &amp; Company Policies</span></div>
+            {renderAgreementPolicies(0, 2)}
+          </div>
+        </section>
 
-          <section className="agreement-section">
-            <h3>3. PROJECT DETAILS</h3>
-            <div className="agreement-fields">
-              <div><strong>Project Name</strong><span>__________________________________________________________</span></div>
-              <div><strong>Project Location</strong><span>_____________________________________________________</span></div>
-              <div><strong>Type of Project</strong><span>______________________________________________________</span></div>
-              <div><strong>Total Area / Dimensions</strong><span>_______________________________________________</span></div>
-              <div><strong>Work Commencement Date</strong><span>__________________</span></div>
-              <div><strong>Expected Completion Date</strong><span>__________________</span></div>
-            </div>
-          </section>
+        <section className="agreement-page">
+          <div className="agreement-page-content agreement-policies">
+            {renderAgreementPolicies(2, 6)}
+          </div>
+        </section>
 
-          <section className="agreement-section">
-            <h3>4. SCOPE OF WORK</h3>
-            <p>EdenPlay agrees to undertake the construction and development work as mutually approved by the client.</p>
-            <p>Work may include:</p>
-            <ol>
-              <li>Site preparation and ground development;</li>
-              <li>Civil construction and concrete flooring;</li>
-              <li>Sports court construction and surface preparation;</li>
-              <li>Sports flooring, painting and line marking;</li>
-              <li>Installation of sports equipment, where included in the quotation; and</li>
-              <li>Other agreed construction and infrastructure work.</li>
-            </ol>
-            <p>The exact scope, material specifications, quantities and measurements shall be mentioned in the approved quotation and Bill of Quantities (BOQ), attached to this agreement.</p>
-          </section>
+        <section className="agreement-page">
+          <div className="agreement-page-content agreement-policies">
+            {renderAgreementPolicies(6, 10)}
+          </div>
+        </section>
 
-          <section className="agreement-section">
-            <h3>5. TOTAL PROJECT COST</h3>
-            <div className="agreement-cost">
-              <div><strong>Basic Contract Amount</strong><span>₹__________________</span></div>
-              <div><strong>GST</strong><span>₹__________________</span></div>
-              <div><strong>Other Approved Charges</strong><span>₹__________________</span></div>
-              <div className="agreement-total"><strong>TOTAL CONTRACT VALUE</strong><span>₹__________________</span></div>
-              <div><strong>Amount in Words</strong><span>_______________________________________________________</span></div>
-            </div>
-          </section>
-
-          <section className="agreement-section">
-            <h3>6. PAYMENT SCHEDULE</h3>
-            <p>The client agrees to release payments according to the following project milestones:</p>
-            <table className="agreement-table">
-              <thead><tr><th>Project milestone</th><th>Total payment due</th></tr></thead>
-              <tbody>
-                <tr><td>At the time of agreement signing</td><td>30%</td></tr>
-                <tr><td>Upon delivery of materials at the project site</td><td>50%</td></tr>
-                <tr><td>Upon completion of approximately 50% of the work</td><td>80%</td></tr>
-                <tr><td>Upon completion and final handover</td><td>100%</td></tr>
-              </tbody>
-            </table>
-            <p><strong>Payment clarification:</strong> Percentages are cumulative, not additional: 30% at signing; an additional 20% at material delivery (50% cumulative); an additional 30% at approximately 50% work completion (80% cumulative); and the remaining 20% at final completion and handover.</p>
-            <p>Payments shall be documented. Applicable GST shall be charged as specified in the quotation.</p>
-          </section>
-
-          <section className="agreement-section">
-            <h3>7. PROJECT APPROVAL</h3>
-            <p>Both parties confirm that they have reviewed and accepted the project scope, quotation, BOQ, payment schedule and attached policies.</p>
-          </section>
-
-          <section className="agreement-section agreement-signature-section">
-            <h3>8. SIGNATURES AND ACCEPTANCE</h3>
-            <p>By signing below, both parties confirm that they have read, understood and agreed to this Construction Work Agreement and its attached Terms &amp; Conditions and Policies.</p>
-            <div className="agreement-signature-grid">
-              <div><strong>FIRST PARTY — CLIENT</strong><p>Name: ______________________________</p><p>Designation: _________________________</p><p>Signature: ___________________________</p><p>Date: _______________________________</p></div>
-              <div><strong>SECOND PARTY — EdenPlay</strong><p>Authorized Person: ___________________</p><p>Designation: _________________________</p><p>Signature: ___________________________</p><p>Date: _______________________________</p></div>
-              <div><strong>WITNESS 1</strong><p>Name: ______________________________</p><p>Address: ____________________________</p><p>Signature: ___________________________</p></div>
-              <div><strong>WITNESS 2</strong><p>Name: ______________________________</p><p>Address: ____________________________</p><p>Signature: ___________________________</p></div>
-            </div>
-          </section>
-        </div>
-
-        <div className="agreement-part-divider"><strong>PART 2</strong><span>Terms, Conditions &amp; Company Policies</span></div>
-        <div className="terms-sections agreement-policies">
-          {termsSections.map((section) => <section className="terms-section" key={section.title}>
-            <h3>{section.title}</h3>
-            <ol>{section.items.map((item) => <li key={item}>{item}</li>)}</ol>
-          </section>)}
-          <section className="terms-section terms-acceptance">
-            <h3>CLIENT ACCEPTANCE</h3>
-            <div className="terms-signature-grid">
-              <div><strong>Client</strong><p>Name: ______________________________</p><p>Signature: ______________________________</p><p>Date: ____ / ____ / ______</p></div>
-              <div><strong>EdenPlay</strong><p>Authorized Representative: ______________________________</p><p>Signature: ______________________________</p><p>Date: ____ / ____ / ______</p></div>
-              <div><strong>Company Stamp / Seal</strong><p>______________________________________</p></div>
-            </div>
-            <p className="terms-retain">Both parties should retain a signed copy of this agreement and all attached quotations, BOQs and approved variations.</p>
-          </section>
-        </div>
+        <section className="agreement-page">
+          <div className="agreement-page-content agreement-policies">
+            {renderAgreementPolicies(10, 14)}
+            <section className="terms-section terms-acceptance">
+              <h3>CLIENT ACCEPTANCE</h3>
+              <div className="terms-signature-grid">
+                <div><strong>Client</strong><p>Name: ______________________________</p><p>Signature: ______________________________</p><p>Date: ____ / ____ / ______</p></div>
+                <div><strong>EdenPlay</strong><p>Authorized Representative: ______________________________</p><p>Signature: ______________________________</p><p>Date: ____ / ____ / ______</p></div>
+                <div><strong>Company Stamp / Seal</strong><p>______________________________________</p></div>
+              </div>
+              <p className="terms-retain">Both parties should retain a signed copy of this agreement and all attached quotations, BOQs and approved variations.</p>
+            </section>
+          </div>
+        </section>
       </article>
     </div>}
     {warrantyOpen && <div className="terms-modal warranty-modal" role="dialog" aria-modal="true" aria-label="Warranty and Maintenance" onClick={() => setWarrantyOpen(false)}>
@@ -837,25 +944,26 @@ function App() {
         </div>
         <article className="terms-document warranty-document">
         <div className="terms-toolbar">
-          <span>{setting('company_name') || 'EdenPlay'}</span>
+          <span>{letterheadSetting('company_name') || 'EdenPlay'}</span>
           <div>
-            <button type="button" onClick={() => window.print()}>Print / Save PDF</button>
+            <button type="button" onClick={(event) => requestLetterheadPrint(event.currentTarget.closest('.terms-document'))}>Print / Save PDF</button>
             <button type="button" className="terms-close" onClick={() => setWarrantyOpen(false)} aria-label="Close Warranty and Maintenance"><Icon name="close" size={20} /></button>
           </div>
         </div>
         <header className="terms-header">
           <div className="terms-letterhead">
-            <img src="/edenplay-logo.jpeg" alt={setting('company_name') || 'EdenPlay'} />
+            <img src={letterheadSetting('letterhead_logo_path')} alt="" onError={(event) => handleLetterheadLogoError(event.currentTarget)} />
             <address>
-              <p>Address: {setting('address')}</p>
-              <p>Phone: {setting('phone')}</p>
-              <p>Email: {setting('email')}</p>
-              <p>Website: {setting('website_url') || 'Website address to be provided'}</p>
+              <p>Address: {letterheadSetting('address')}</p>
+              {letterheadSetting('corr_add').trim() && <p>Corr. Add: {letterheadSetting('corr_add')}</p>}
+              <p>Phone: {letterheadSetting('phone')}</p>
+              <p>Email: {letterheadSetting('email')}</p>
+              <p>Website: {letterheadSetting('website_url') || 'Website address to be provided'}</p>
             </address>
           </div>
           <div className="terms-brand">
-            <h2>{setting('company_name') || 'EdenPlay'}</h2>
-            <p>{setting('letterhead_tagline') || 'Sports Infrastructure and Playground Solution'}</p>
+            <h2>{letterheadSetting('company_name') || 'EdenPlay'}</h2>
+            <p>{letterheadSetting('letterhead_tagline') || 'Sports Infrastructure and Playground Solution'}</p>
           </div>
           <h3>{warranty('warranty-title').heading || 'WARRANTY & MAINTENANCE'}</h3>
         </header>
@@ -906,25 +1014,26 @@ function App() {
     {settlementOpen && <div className="terms-modal settlement-modal" role="dialog" aria-modal="true" aria-label="Final Settlement and Maintenance Guide" onClick={() => setSettlementOpen(false)}>
       <article className="terms-document settlement-document" onClick={(event) => event.stopPropagation()}>
         <div className="terms-toolbar">
-          <span>{setting('company_name') || 'EdenPlay'}</span>
+          <span>{letterheadSetting('company_name') || 'EdenPlay'}</span>
           <div>
-            <button type="button" onClick={() => window.print()}>Print / Save PDF</button>
+            <button type="button" onClick={(event) => requestLetterheadPrint(event.currentTarget.closest('.terms-document'))}>Print / Save PDF</button>
             <button type="button" className="terms-close" onClick={() => setSettlementOpen(false)} aria-label="Close Final Settlement and Maintenance Guide"><Icon name="close" size={20} /></button>
           </div>
         </div>
         <header className="terms-header">
           <div className="terms-letterhead">
-            <img src="/edenplay-logo.jpeg" alt={setting('company_name') || 'EdenPlay'} />
+            <img src={letterheadSetting('letterhead_logo_path')} alt="" onError={(event) => handleLetterheadLogoError(event.currentTarget)} />
             <address>
-              <p>Address: {setting('address')}</p>
-              <p>Phone: {setting('phone')}</p>
-              <p>Email: {setting('email')}</p>
-              <p>Website: {setting('website_url') || 'Website address to be provided'}</p>
+              <p>Address: {letterheadSetting('address')}</p>
+              {letterheadSetting('corr_add').trim() && <p>Corr. Add: {letterheadSetting('corr_add')}</p>}
+              <p>Phone: {letterheadSetting('phone')}</p>
+              <p>Email: {letterheadSetting('email')}</p>
+              <p>Website: {letterheadSetting('website_url') || 'Website address to be provided'}</p>
             </address>
           </div>
           <div className="terms-brand">
-            <h2>{setting('company_name') || 'EdenPlay'}</h2>
-            <p>{setting('letterhead_tagline') || 'Sports Infrastructure and Playground Solution'}</p>
+            <h2>{letterheadSetting('company_name') || 'EdenPlay'}</h2>
+            <p>{letterheadSetting('letterhead_tagline') || 'Sports Infrastructure and Playground Solution'}</p>
           </div>
           <h3>FINAL SETTLEMENT &amp; MAINTENANCE GUIDE</h3>
         </header>
@@ -1001,21 +1110,21 @@ function App() {
         </div>
       </article>
     </div>}
-    {activeProject && activeImage && <div className="gallery-modal" role="dialog" aria-modal="true" aria-label={`${activeProject.title} project details and gallery`} onClick={() => setActiveProject(null)}>
+    {activeProject && <div className="gallery-modal" role="dialog" aria-modal="true" aria-label={`${activeProject.title} project details and gallery`} onClick={() => setActiveProject(null)}>
       <div className="gallery-dialog" onClick={(event) => event.stopPropagation()}>
         <button className="gallery-close" onClick={() => setActiveProject(null)} aria-label="Close gallery"><Icon name="close" size={22} /></button>
-        <div className="gallery-viewer">
+        {activeImage && <div className="gallery-viewer">
           <img src={activeImage} alt={`${activeProject.title} ${activeImageIndex + 1}`} />
           <button className="gallery-control gallery-prev" onClick={() => navigateProject(-1)} disabled={activeProjectIndex <= 0} aria-label="Previous project"><Icon name="arrow" size={22} /></button>
           <button className="gallery-control gallery-next" onClick={() => navigateProject(1)} disabled={activeProjectIndex < 0 || activeProjectIndex >= projectNavigationList.length - 1} aria-label="Next project"><Icon name="arrow" size={22} /></button>
-        </div>
+        </div>}
         <div className="gallery-details">
           <span>{activeProject.category}</span><h3>{activeProject.title}</h3>
           {activeProject.location && <p className="gallery-location"><strong>Location:</strong> {activeProject.location}</p>}
           {activeProject.description && <p className="gallery-description">{activeProject.description}</p>}
           <button className="gallery-back" onClick={() => setActiveProject(null)}>← Back to {selectedServiceLabel}</button>
         </div>
-        <div className="gallery-thumbs">{activeProject.images.map((image, index) => <button key={image} className={index === activeImageIndex ? 'is-active' : ''} onClick={() => setActiveImageIndex(index)} aria-label={`View image ${index + 1}`}><img src={image} alt={`${activeProject.title} thumbnail ${index + 1}`} /></button>)}</div>
+        {activeProject.images.length > 0 && <div className="gallery-thumbs">{activeProject.images.map((image, index) => <button key={image} className={index === activeImageIndex ? 'is-active' : ''} onClick={() => setActiveImageIndex(index)} aria-label={`View image ${index + 1}`}><img src={image} alt={`${activeProject.title} thumbnail ${index + 1}`} /></button>)}</div>}
       </div>
     </div>}
     <footer className="site-footer"><div className="container footer-inner"><Logo companyName={setting('company_name')} /><p>{setting('footer_tagline')}</p><span>{setting('footer_copyright').replace('{year}', String(currentYear))}</span></div></footer>
