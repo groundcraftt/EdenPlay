@@ -191,11 +191,8 @@ function Products() { const [items, setItems] = useState<ProductRecord[]>([]); c
 function HomepageBanner() {
   const fileInput = useRef<HTMLInputElement>(null)
   const [activeBanner, setActiveBanner] = useState<{ path: string; public_url: string } | null | undefined>(undefined)
-  const [pendingBanner, setPendingBanner] = useState<{ path: string; public_url: string } | null>(null)
   const [bucketReady, setBucketReady] = useState(false)
-  const [previewOpen, setPreviewOpen] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const [publishing, setPublishing] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const loading = activeBanner === undefined
@@ -226,51 +223,16 @@ function HomepageBanner() {
     setMessage('')
     setUploading(true)
     try {
-      const uploaded = await adminRepository.uploadHomepageBanner(file)
-      setPendingBanner(uploaded)
-      setPreviewOpen(false)
-      setMessage('Upload complete. Preview the banner, then save and publish it.')
+      const published = await adminRepository.uploadHomepageBanner(file)
+      setActiveBanner(published)
+      setMessage('Homepage banner uploaded and published.')
+      if (published.cleanupWarning) setError(published.cleanupWarning)
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : String(uploadError))
     } finally {
       setUploading(false)
     }
   }
-
-  const publish = async () => {
-    if (!pendingBanner) return
-    setError('')
-    setMessage('')
-    setPublishing(true)
-    try {
-      const published = await adminRepository.publishHomepageBanner(pendingBanner.path)
-      setActiveBanner(published)
-      setPendingBanner(null)
-      setPreviewOpen(false)
-      setMessage('Homepage banner saved and published.')
-      if (published.cleanupWarning) setError(published.cleanupWarning)
-    } catch (publishError) {
-      setError(publishError instanceof Error ? publishError.message : String(publishError))
-    } finally {
-      setPublishing(false)
-    }
-  }
-
-  const discard = async () => {
-    if (!pendingBanner) return
-    setError('')
-    try {
-      await adminRepository.discardHomepageBanner(pendingBanner.path)
-      setPendingBanner(null)
-      setPreviewOpen(false)
-      setMessage('Unpublished banner upload discarded.')
-    } catch (discardError) {
-      setError(discardError instanceof Error ? discardError.message : String(discardError))
-    }
-  }
-
-  const fallbackImage = '/image/Groundcraft-banner.png'
-  const previewImage = pendingBanner?.public_url || activeBanner?.public_url || fallbackImage
 
   return <>
     <Heading title="Homepage Banner">Upload and publish the image used in the existing homepage banner.</Heading>
@@ -282,9 +244,9 @@ function HomepageBanner() {
           <p className="admin-kicker">Currently published</p>
           <h2>Active homepage banner</h2>
           <div className="homepage-banner-preview">
-            <img src={activeBanner?.public_url || fallbackImage} alt="Current homepage banner" onError={(event) => { event.currentTarget.src = fallbackImage }} />
+            {activeBanner && <img src={activeBanner.public_url} alt="Current homepage banner" />}
           </div>
-          <small>{activeBanner?.path || 'Using the existing homepage banner fallback'}</small>
+          <small>{activeBanner?.path || 'No homepage banner is currently published.'}</small>
         </div>
         <div className="homepage-banner-controls">
           <input
@@ -299,24 +261,13 @@ function HomepageBanner() {
             }}
           />
           <div className="homepage-banner-actions">
-            <button type="button" className="admin-primary" disabled={!bucketReady || uploading || publishing || Boolean(pendingBanner)} onClick={() => fileInput.current?.click()}>Upload New Banner</button>
-            {activeBanner && <button type="button" className="admin-secondary" disabled={!bucketReady || uploading || publishing || Boolean(pendingBanner)} onClick={() => fileInput.current?.click()}>Replace Existing Banner</button>}
+            <button type="button" className="admin-primary" disabled={!bucketReady || uploading} onClick={() => fileInput.current?.click()}>Upload New Banner</button>
           </div>
           <small>JPG, JPEG, PNG or WEBP · maximum 10 MB · saved to website-images/homepage/</small>
           {uploading && <>
             <p className="homepage-banner-uploading">Uploading banner to website-images/homepage/…</p>
             <div className="homepage-banner-progress" role="progressbar" aria-label="Uploading homepage banner" aria-valuetext="Upload in progress"><span /></div>
           </>}
-          {pendingBanner && <div className="homepage-banner-pending">
-            <p className="admin-kicker">New banner — not published</p>
-            <div className="homepage-banner-preview"><img src={pendingBanner.public_url} alt="Preview of the new homepage banner" /></div>
-            <div className="homepage-banner-actions">
-              <button type="button" className="admin-secondary" onClick={() => setPreviewOpen(!previewOpen)}>{previewOpen ? 'Hide Preview' : 'Preview'}</button>
-              <button type="button" className="admin-primary" disabled={publishing} onClick={() => void publish()}>{publishing ? 'Publishing…' : 'Save / Publish'}</button>
-              <button type="button" className="admin-secondary" disabled={publishing} onClick={() => void discard()}>Discard upload</button>
-            </div>
-            {previewOpen && <div className="homepage-banner-expanded-preview"><img src={previewImage} alt="Expanded homepage banner preview" /></div>}
-          </div>}
         </div>
       </section>
     </>}

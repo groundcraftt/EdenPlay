@@ -330,7 +330,7 @@ function App() {
   const [websiteContent, setWebsiteContent] = useState(defaultWebsiteContent)
   const [siteSettings, setSiteSettings] = useState(siteSettingsDefaults)
   const [letterheadSettings, setLetterheadSettings] = useState(companyLetterheadDefaults)
-  const [homepageBannerUrl, setHomepageBannerUrl] = useState('/image/Groundcraft-banner.png')
+  const [homepageBannerUrl, setHomepageBannerUrl] = useState<string | null>(null)
   const [whoWeAreContent, setWhoWeAreContent] = useState<WhoWeArePublicContent | null>(null)
   const [whoWeAreLoading, setWhoWeAreLoading] = useState(true)
   const [selectedService, setSelectedService] = useState('all')
@@ -516,10 +516,10 @@ function App() {
         if (!url) return
         const image = new Image()
         image.onload = () => { if (!cancelled) setHomepageBannerUrl(url) }
-        image.onerror = () => console.error('Unable to load the published homepage banner; keeping the existing fallback image.')
+        image.onerror = () => console.error('Unable to load the published homepage banner.')
         image.src = url
       })
-      .catch((error) => console.error('Unable to load the published homepage banner; keeping the existing fallback image.', error))
+      .catch((error) => console.error('Unable to load the published homepage banner.', error))
     return () => { cancelled = true }
   }, [])
   useEffect(() => {
@@ -609,7 +609,7 @@ function App() {
         <a href="#services" onClick={closeMenu}>Our Services</a>
         <a href="#projects" onClick={() => { openProjects(); closeMenu() }}>Our Project</a>
         <a href="#who-we-are" onClick={closeMenu}>Who We Are</a>
-        <a href="#why-groundcraft" onClick={closeMenu}>Why EdenPlay</a>
+        <a href="#why-edenplay" onClick={closeMenu}>Why EdenPlay</a>
         <details className="explore-menu product-menu" ref={productsMenuRef}>
           <summary>Products <Icon name="arrow" size={14} /></summary>
           <div className="products-mega-dropdown">
@@ -637,7 +637,7 @@ function App() {
     </div></header>
 
     <main>    <section className="products section" id="products"><div className="container"><div className="section-heading products-heading"><div><p className="eyebrow"><span /> {websiteContent['products-label'].heading}</p><h2>{renderHeading('products-overview')}</h2></div><p>{websiteContent['products-overview'].body}</p></div><div className="product-category" id="products-sports"><div className="product-category-heading"><span>01</span><h3>Sports Turf <em>&amp; Infrastructure</em></h3></div><div className="product-grid">{sportsProducts.map((product) => <ProductCard product={product} key={product.slug} onEnquire={enquireAbout} whatsappNumber={whatsappNumber} />)}</div></div><div className="product-category" id="products-kids"><div className="product-category-heading"><span>02</span><h3>Kids Play <em>&amp; Playground Equipment</em></h3></div><div className="product-grid">{kidsProducts.map((product) => <ProductCard product={product} key={product.slug} onEnquire={enquireAbout} whatsappNumber={whatsappNumber} />)}</div></div></div></section>
-      <section className="hero"><div className="hero-image" style={{ backgroundImage: `url("${homepageBannerUrl}")` }} /><div className="hero-scrim" /></section>
+      <section className="hero"><div className="hero-image" style={homepageBannerUrl ? { backgroundImage: `url("${homepageBannerUrl}")` } : undefined} /><div className="hero-scrim" /></section>
 
       <section className="intro section" id="about"><div className="container intro-grid"><div><p className="intro-eyebrow">{websiteContent['intro-label'].heading}</p><h2>{websiteContent.intro.heading}</h2>{websiteContent.intro.image_url && <img className="intro-content-image" src={websiteContent.intro.image_url} alt="EdenPlay introduction" loading="lazy" />}</div><div className="intro-copy"><p>{websiteContent.intro.body}</p></div></div></section>
 
@@ -691,7 +691,7 @@ function App() {
         </div>
       </section>
 
-      <section className="why section" id="why-groundcraft">
+      <section className="why section" id="why-edenplay">
         <div className="container">
           <div className="why-heading">
             <p className="eyebrow"><span /> Why EdenPlay</p>

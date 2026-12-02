@@ -337,33 +337,37 @@ export const adminRepository = {
     const { error } = await requireSupabase().storage.from(WEBSITE_IMAGES_BUCKET)
       .upload(path, file, { upsert: false, contentType, cacheControl: '3600' })
     if (error) throw formatSupabaseError(error, 'Homepage banner upload failed')
-    return { path, public_url: publicUrl(WEBSITE_IMAGES_BUCKET, path) }
-  },
-  async publishHomepageBanner(path: string) {
-    if (!path.startsWith('homepage/banner-')) throw new Error('Invalid homepage banner storage path.')
+
     const client = requireSupabase()
-    const { data: current, error: currentError } = await client.from('site_settings')
-      .select('setting_value').eq('setting_key', HOMEPAGE_BANNER_SETTING_KEY).maybeSingle()
-    if (currentError) throw formatSupabaseError(currentError, 'Unable to verify the current homepage banner')
+    let published = false
+    try {
+      const { data: current, error: currentError } = await client.from('site_settings')
+        .select('setting_value').eq('setting_key', HOMEPAGE_BANNER_SETTING_KEY).maybeSingle()
+      if (currentError) throw formatSupabaseError(currentError, 'Unable to verify the current homepage banner')
 
-    const { error } = await client.from('site_settings').upsert({
-      setting_key: HOMEPAGE_BANNER_SETTING_KEY,
-      setting_value: path,
-    }, { onConflict: 'setting_key' })
-    if (error) throw formatSupabaseError(error, 'Homepage banner publish failed')
+      const { error: publishError } = await client.from('site_settings').upsert({
+        setting_key: HOMEPAGE_BANNER_SETTING_KEY,
+        setting_value: path,
+      }, { onConflict: 'setting_key' })
+      if (publishError) throw formatSupabaseError(publishError, 'Homepage banner publish failed')
+      published = true
 
-    const previousPath = settingString(current?.setting_value)
-    let cleanupWarning = ''
-    if (previousPath.startsWith('homepage/') && previousPath !== path) {
-      const { error: removeError } = await client.storage.from(WEBSITE_IMAGES_BUCKET).remove([previousPath])
-      if (removeError) cleanupWarning = formatSupabaseError(removeError, 'Previous banner cleanup failed').message
+      const previousPath = settingString(current?.setting_value)
+      let cleanupWarning = ''
+      if (previousPath.startsWith('homepage/') && previousPath !== path) {
+        const { error: removeError } = await client.storage.from(WEBSITE_IMAGES_BUCKET).remove([previousPath])
+        if (removeError) cleanupWarning = formatSupabaseError(removeError, 'Previous banner cleanup failed').message
+      }
+      return { path, public_url: publicUrl(WEBSITE_IMAGES_BUCKET, path), cleanupWarning }
+    } catch (error) {
+      if (!published) {
+        const { error: cleanupError } = await client.storage.from(WEBSITE_IMAGES_BUCKET).remove([path])
+        if (cleanupError) {
+          throw new Error(`${error instanceof Error ? error.message : String(error)} Uploaded banner cleanup failed: ${formatSupabaseError(cleanupError, 'Uploaded banner cleanup failed').message}`)
+        }
+      }
+      throw error
     }
-    return { path, public_url: publicUrl(WEBSITE_IMAGES_BUCKET, path), cleanupWarning }
-  },
-  async discardHomepageBanner(path: string) {
-    if (!path.startsWith('homepage/banner-')) throw new Error('Invalid homepage banner storage path.')
-    const { error } = await requireSupabase().storage.from(WEBSITE_IMAGES_BUCKET).remove([path])
-    if (error) throw formatSupabaseError(error, 'Unable to discard the uploaded homepage banner')
   },
   async importSiteSettingsDefaults() {
     const rows = Object.entries(siteSettingsDefaults).map(([setting_key, setting_value]) => ({ setting_key: siteSettingKey(setting_key), setting_value }))

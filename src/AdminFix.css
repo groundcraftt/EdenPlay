@@ -54,9 +54,6 @@
 .homepage-banner-file-input { display:none; }
 .homepage-banner-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .homepage-banner-uploading { margin:0; color:var(--admin-muted); font:600 10px Manrope,sans-serif; }
-.homepage-banner-pending { width:100%; margin-top:8px; padding-top:18px; border-top:1px solid var(--admin-line); }
-.homepage-banner-pending>.admin-kicker { margin-bottom:12px; }
-.homepage-banner-expanded-preview { margin-top:14px; aspect-ratio:16/6; }
 .homepage-banner-progress { position:relative; width:100%; height:6px; overflow:hidden; background:#e8ede7; }
 .homepage-banner-progress span { position:absolute; inset:0 auto 0 -35%; width:35%; background:var(--admin-green); animation:homepage-banner-upload 1.1s ease-in-out infinite; }
 @keyframes homepage-banner-upload { from { transform:translateX(0); } to { transform:translateX(390%); } }
